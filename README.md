@@ -1,22 +1,73 @@
 # SkillBridge
 
-A student skill-exchange platform: *I teach what I know, and I learn what I need.*
+> *I teach what I know, and I learn what I need.*
 
-Built with Laravel 12 and MySQL. Full documentation: **[SKILLBRIDGE_DOCUMENTATION.md](SKILLBRIDGE_DOCUMENTATION.md)**.
+SkillBridge is a skill-exchange learning platform for university students. A student who knows PHP and wants to learn UI/UX can find a student who knows UI/UX and wants to learn PHP, and the two can run a structured exchange together.
 
-## Screenshots
+Built with **Laravel 12**, MySQL, Blade templates and vanilla JavaScript.
 
-| Landing page | Admin dashboard |
-| --- | --- |
-| ![SkillBridge landing page](screenshots/01-landing-page.png) | ![SkillBridge admin dashboard](screenshots/02-admin-dashboard.png) |
+---
 
-| Student dashboard | AI roadmap |
-| --- | --- |
-| ![SkillBridge student dashboard](screenshots/03-student-dashboard.png) | ![SkillBridge AI roadmap](screenshots/04-ai-roadmap.png) |
+## Live Demo
 
-## Quick start (XAMPP)
+### 1. Student Dashboard
+Public home page with live platform stats, popular listings, and quick access to browsing and sign-up.
 
-```powershell
+![Landing Page](screenshots/01-landing-page.png)
+
+### 2. AI Learning Roadmap
+Live platform statistics, exchanges by status, most listed skills, and moderation tools for users, categories, skills, listings, exchanges, reports, credit requests and settings.
+
+![Admin Dashboard](screenshots/02-admin-dashboard.png)
+
+### 3. Landing Page
+Personal overview with skills taught/learned, active listings, pending requests, credit balance, and AI Smart Matches with compatibility scores.
+
+![Student Dashboard](screenshots/03-student-dashboard.png)
+
+### 4. Admin Dashboard
+Personalised week-by-week learning plans generated for a chosen skill, with steps, resources, and a shortcut to find a partner.
+
+![AI Learning Roadmap](screenshots/04-ai-roadmap.png)
+
+---
+
+## Features
+
+**Students**
+- Register, sign in, and build a profile with photo and bio
+- List skills they know (with proficiency) and skills they want to learn
+- Publish weekly availability and **offer** / **request** listings
+- Discover listings and complementary students (two-way matches)
+- Send, accept or decline exchange requests
+- Schedule sessions with meeting links and notes
+- Private messaging inside each exchange
+- Complete exchanges and review each other (1–5 stars)
+- Notifications and AI learning roadmaps
+
+**Administrators**
+- View platform statistics
+- Moderate users, categories, skills, listings, exchanges, sessions and reports
+- Manage credit requests and platform settings
+
+## Tech Stack
+
+| Layer | Technology |
+|---|---|
+| Backend | PHP 8.2+, Laravel 12 |
+| Database | MySQL / MariaDB (SQLite in-memory for tests) |
+| Views | Blade templates + anonymous components |
+| Styling | Custom CSS design system, Plus Jakarta Sans, Font Awesome 6 |
+| JavaScript | Vanilla JS (no build step) |
+| Auth | Laravel session guard |
+| AI | Pluggable `RoadmapGenerator`: built-in template or local Ollama |
+| Tests | PHPUnit 11 feature tests |
+
+## Getting Started
+
+```bash
+git clone <your-repo-url>
+cd SkillBridge_masterb
 composer install
 cp .env.example .env
 php artisan key:generate

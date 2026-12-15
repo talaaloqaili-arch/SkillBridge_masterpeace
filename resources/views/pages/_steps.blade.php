@@ -20,8 +20,8 @@
       <b class="n">02</b>
       <div class="ic"><i class="fa-solid fa-user-group"></i></div>
       <h3 id="step-match-title">Find a complementary peer</h3>
-      <p class="mu">Explore listings and connect with a student whose strengths match your learning goals.</p>
-      <div class="ex">They know Figma. They want to learn Python.</div>
+      <p class="mu">Browse listings to find a peer whose skills match what you want to learn.</p>
+      <div class="ex">They know Figma. You know Python.</div>
     </div>
     <div class="sb-book-card__cover" aria-hidden="true">
       <span class="sb-book-card__number">STEP 02</span>
@@ -35,8 +35,8 @@
       <b class="n">03</b>
       <div class="ic"><i class="fa-solid fa-arrows-rotate"></i></div>
       <h3 id="step-exchange-title">Exchange knowledge together</h3>
-      <p class="mu">Send a request, schedule sessions, chat, and take turns teaching. Review each other when you finish.</p>
-      <div class="ex">Two students. Two skills. Shared progress.</div>
+      <p class="mu">Request an exchange, schedule sessions, and take turns teaching and learning.</p>
+      <div class="ex">Chat, learn, then review each other.</div>
     </div>
     <div class="sb-book-card__cover" aria-hidden="true">
       <span class="sb-book-card__number">STEP 03</span>

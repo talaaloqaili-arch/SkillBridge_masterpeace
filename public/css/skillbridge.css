@@ -638,7 +638,11 @@ select.inp { cursor: pointer; }
   top: 71px;
   height: calc(100vh - 71px);
   overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
+
+.side::-webkit-scrollbar { display: none; }
 
 .side-user { display: flex; gap: 10px; align-items: center; padding: 6px 10px 18px; border-bottom: 1px solid var(--bd); margin-bottom: 12px; }
 .side-user b { display: block; font-size: 14px; }
@@ -3410,6 +3414,16 @@ body.registration-page .auth-visual {
 .g3.sb-book-steps > .sb-book-card:focus .sb-book-card__cover,
 .g3.sb-book-steps > .sb-book-card:focus-within .sb-book-card__cover {
   transform: rotateY(-80deg);
+}
+
+.g3.sb-book-steps > .sb-book-card:nth-child(n + 2) .sb-book-card__cover {
+  backface-visibility: hidden;
+}
+
+.g3.sb-book-steps > .sb-book-card:nth-child(n + 2):hover .sb-book-card__cover,
+.g3.sb-book-steps > .sb-book-card:nth-child(n + 2):focus .sb-book-card__cover,
+.g3.sb-book-steps > .sb-book-card:nth-child(n + 2):focus-within .sb-book-card__cover {
+  transform: rotateY(-180deg);
 }
 
 @media (max-width: 600px) {
