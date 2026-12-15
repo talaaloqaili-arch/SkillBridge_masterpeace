@@ -54,6 +54,14 @@
         </div>
       @empty
         <p class="mu small">You haven't written any reviews yet.</p>
+        @if($toReview->count())
+          <a class="b by sm" href="{{ route('exchanges.show', $toReview->first()) }}#reviews">Write your first review</a>
+        @elseif($toReview->total())
+          <a class="b by sm" href="{{ route('reviews.index', ['to_review_page' => 1]) }}">Find an exchange to review</a>
+        @else
+          <p class="mu small">You can write a review after you complete an exchange.</p>
+          <a class="b by sm" href="{{ route('exchanges.active') }}">View your exchanges</a>
+        @endif
       @endforelse
       @if($written->hasPages()){{ $written->links() }}@endif
     </div>

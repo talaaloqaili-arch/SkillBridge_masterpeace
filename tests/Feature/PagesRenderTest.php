@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\AiRoadmap;
+use App\Models\Category;
 use App\Models\Exchange;
+use App\Models\Skill;
 use App\Models\SkillListing;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
@@ -32,6 +34,26 @@ class PagesRenderTest extends TestCase
             $this->get($url)->assertOk();
         }
         $this->get('/listings')->assertSee($listing->title);
+    }
+
+    public function test_public_search_buttons_use_only_the_accessible_magnifying_glass_icon(): void
+    {
+        foreach ([
+            ['/', 'Search skills'],
+            ['/explore', 'Search skills'],
+            ['/listings', 'Search listings'],
+        ] as [$url, $label]) {
+            $this->get($url)
+                ->assertOk()
+                ->assertSee('aria-label="'.$label.'"', false)
+                ->assertSee('<i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>', false);
+        }
+
+        $maya = User::where('email', 'maya@skillbridge.test')->firstOrFail();
+        $this->actingAs($maya)->get('/students')
+            ->assertOk()
+            ->assertSee('aria-label="Search students"', false)
+            ->assertSee('<i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>', false);
     }
 
     public function test_searches_with_no_results_show_the_branded_empty_state(): void
@@ -131,6 +153,14 @@ class PagesRenderTest extends TestCase
             ->assertSee('alt="SkillBridge"', false);
     }
 
+    public function test_font_awesome_icons_are_not_replaced_with_emoji_glyphs(): void
+    {
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('font-awesome/6.5.1/css/all.min.css', false)
+            ->assertDontSee('emoji-icons.css');
+    }
+
     public function test_public_navigation_uses_named_routes_and_marks_the_current_page(): void
     {
         $listing = SkillListing::active()->firstOrFail();
@@ -154,6 +184,8 @@ class PagesRenderTest extends TestCase
     {
         $this->get('/')
             ->assertOk()
+            ->assertSee('Share Your <span class="hero-accent">Skills.</span>', false)
+            ->assertSee('Learn Something New.')
             ->assertSee('href="#listings"', false)
             ->assertSee('href="#how-it-works"', false)
             ->assertSee('id="top"', false)
@@ -182,6 +214,20 @@ class PagesRenderTest extends TestCase
         ] as $image) {
             $response->assertSee(asset('images/cards/'.$image), false);
         }
+    }
+
+    public function test_listing_card_uses_a_category_cover_for_custom_listing_titles(): void
+    {
+        $category = Category::where('name', 'Programming')->firstOrFail();
+        $skill = Skill::factory()->for($category)->create(['name' => 'Custom programming skill']);
+        $listing = SkillListing::factory()->for(User::factory())->for($skill)->create([
+            'title' => 'Custom programming lesson',
+        ]);
+
+        $this->get('/listings?category=programming')
+            ->assertOk()
+            ->assertSee($listing->title)
+            ->assertSee(asset('images/cards/01_laravel_react.png'), false);
     }
 
     public function test_student_pages_render(): void

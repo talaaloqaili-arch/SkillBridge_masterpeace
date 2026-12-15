@@ -5,7 +5,7 @@
   <section class="wrap hero" id="top">
     <div>
       <div class="tag" data-reveal="up">Made for curious students</div>
-      <h1 data-reveal="up" data-reveal-delay="80">Share Your Skills.<br>Learn Something <span class="hero-accent">New.</span></h1>
+      <h1 data-reveal="up" data-reveal-delay="80">Share Your <span class="hero-accent">Skills.</span><br>Learn Something New.</h1>
       <p class="mu" data-reveal="up" data-reveal-delay="160">
         Meet university students who want to learn what you know. Swap practical skills,
         build your confidence, and grow together—one exchange at a time.
@@ -53,7 +53,7 @@
     <form class="quick-search-form" method="GET" action="{{ route('listings.browse') }}" role="search" data-no-loading data-reveal="up" data-reveal-delay="140">
       <label class="sr-only" for="homeSkillSearch">Search skills and topics</label>
       <input id="homeSkillSearch" name="q" class="inp" placeholder="Try programming, design, languages..." maxlength="100">
-      <button class="b by" type="submit">Search skills</button>
+      <button class="b by" type="submit" aria-label="Search skills"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
     </form>
     @if($categories->isNotEmpty())
       <div class="tabs" aria-label="Popular categories">

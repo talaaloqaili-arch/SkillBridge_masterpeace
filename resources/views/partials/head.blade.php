@@ -17,7 +17,6 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <link rel="stylesheet" href="{{ asset('css/style.css') }}">
 <link rel="stylesheet" href="{{ asset('css/skillbridge.css') }}?v={{ filemtime(public_path('css/skillbridge.css')) }}">
-<link rel="stylesheet" href="{{ asset('css/emoji-icons.css') }}?v={{ filemtime(public_path('css/emoji-icons.css')) }}">
 @unless(request()->routeIs('login', 'admin.login', 'register'))
   <link rel="stylesheet" href="{{ asset('css/chatbot-widget.css') }}?v={{ filemtime(public_path('css/chatbot-widget.css')) }}">
 @endunless

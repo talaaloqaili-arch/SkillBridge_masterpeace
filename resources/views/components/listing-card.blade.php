@@ -13,7 +13,17 @@
     'Want to learn PHP basics' => '10_php_basics.png',
     'Teach me Power BI dashboards' => '11_power_bi.png',
   ];
-  $coverImage = $coverImages[$listing->title] ?? null;
+  $categoryCoverImages = [
+    'programming' => '01_laravel_react.png',
+    'react' => '01_laravel_react.png',
+    'web-development' => '07_laravel_app.png',
+    'uiux' => '03_figma_uiux.png',
+    'uiux-design' => '03_figma_uiux.png',
+    'digital-marketing' => '04_digital_marketing.png',
+    'data-analysis' => '05_excel_data_analysis.png',
+    'languages' => '06_english_conversation.png',
+  ];
+  $coverImage = $coverImages[$listing->title] ?? $categoryCoverImages[$listing->skill->category->slug] ?? null;
 @endphp
 <article {{ $attributes->merge(['class' => 'card']) }}>
   <div class="listing-cover" aria-hidden="true">

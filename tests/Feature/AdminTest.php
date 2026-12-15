@@ -66,6 +66,8 @@ class AdminTest extends TestCase
 
         $this->actingAs($this->admin)->get('/admin/categories')
             ->assertOk()
+            ->assertSee('aria-label="Search categories"', false)
+            ->assertSee('<i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>', false)
             ->assertSee('51 categories')
             ->assertSee('data-current-page="1"', false)
             ->assertSee('data-page="2"', false)

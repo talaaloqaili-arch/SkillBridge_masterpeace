@@ -119,6 +119,29 @@ class ExchangeWorkflowTest extends TestCase
         $this->assertSame(1, $exchange->reviews()->count());
     }
 
+    public function test_reviews_page_links_to_first_completed_exchange_waiting_for_a_review(): void
+    {
+        $exchange = Exchange::factory()->completed()->create([
+            'listing_id' => $this->listing->id,
+            'requester_id' => $this->requester->id,
+        ]);
+
+        $this->actingAs($this->requester)
+            ->get(route('reviews.index'))
+            ->assertOk()
+            ->assertSee('Write your first review')
+            ->assertSee(route('exchanges.show', $exchange).'#reviews', false);
+    }
+
+    public function test_reviews_page_explains_when_no_exchange_is_ready_for_review(): void
+    {
+        $this->actingAs($this->requester)
+            ->get(route('reviews.index'))
+            ->assertOk()
+            ->assertSee('You can write a review after you complete an exchange.')
+            ->assertSee(route('exchanges.active'), false);
+    }
+
     public function test_new_exchange_payment_uses_the_configured_jod_amount_and_currency(): void
     {
         config([

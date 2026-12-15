@@ -17,7 +17,7 @@
     <form class="toolbar" id="categoryFilters" role="search" data-no-loading>
       <label class="sr-only" for="categorySearch">Search categories</label>
       <input id="categorySearch" class="inp" value="" placeholder="Search categories…">
-      <button class="b by" type="submit">Search</button>
+      <button class="b by" type="submit" aria-label="Search categories"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
     </form>
 
     <div class="cols-wide">

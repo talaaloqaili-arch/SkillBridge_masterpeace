@@ -10,7 +10,7 @@
     <form class="toolbar mt" method="GET" action="{{ route('explore.skills') }}" role="search" data-no-loading data-reveal="up">
       <label class="sr-only" for="q">Search skills</label>
       <input id="q" name="q" class="inp" value="{{ $search }}" placeholder="Search skills, e.g. Python, Figma, Spanish…" maxlength="100">
-      <button class="b by" type="submit"><i class="fa-solid fa-magnifying-glass"></i>Search</button>
+      <button class="b by" type="submit" aria-label="Search skills"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
       @if($search)<a class="b" href="{{ route('explore.skills') }}">Clear</a>@endif
     </form>
 

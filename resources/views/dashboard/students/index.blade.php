@@ -16,7 +16,7 @@
       @foreach($categories as $c)<option value="{{ $c->slug }}" @selected(($filters['category'] ?? '') === $c->slug)>{{ $c->name }}</option>@endforeach
     </select>
     <label class="check small"><input type="checkbox" name="matches" value="1" @checked(request()->boolean('matches')) data-autosubmit> Two-way matches only</label>
-    <button class="b by" type="submit"><i class="fa-solid fa-magnifying-glass"></i>Search</button>
+    <button class="b by" type="submit" aria-label="Search students"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
     @if(array_filter($filters))<a class="b" href="{{ route('students.index') }}">Clear</a>@endif
   </form>
 

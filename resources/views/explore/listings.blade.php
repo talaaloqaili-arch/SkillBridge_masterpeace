@@ -24,7 +24,7 @@
         <option value="offer" @selected(($filters['type'] ?? '') === 'offer')>Offering to teach</option>
         <option value="request" @selected(($filters['type'] ?? '') === 'request')>Looking to learn</option>
       </select>
-      <button class="b by" type="submit"><i class="fa-solid fa-magnifying-glass"></i>Search</button>
+      <button class="b by" type="submit" aria-label="Search listings"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
       @if(array_filter($filters))<a class="b" href="{{ route('listings.browse') }}">Clear filters</a>@endif
       @auth
         @unless(auth()->user()->isAdmin())
