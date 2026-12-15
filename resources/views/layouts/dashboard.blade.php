@@ -5,13 +5,14 @@
     @stack('head')
   </head>
   <body>
-    @include('partials.header', ['withSidebar' => true])
+    @php($unreadNotificationsCount = auth()->user()->unreadNotifications()->count())
+    @include('partials.header', ['withSidebar' => true, 'unreadNotificationsCount' => $unreadNotificationsCount])
 
     <div class="shell">
       @if(auth()->user()->isAdmin())
         @include('partials.sidebar-admin')
       @else
-        @include('partials.sidebar-student')
+        @include('partials.sidebar-student', ['unreadNotificationsCount' => $unreadNotificationsCount])
       @endif
 
       <main class="content" id="app">

@@ -110,6 +110,18 @@ class PagesRenderTest extends TestCase
         }
     }
 
+    public function test_auth_pages_have_a_header_link_back_to_home(): void
+    {
+        foreach (['/login', '/register', '/admin/login'] as $url) {
+            $this->get($url)
+                ->assertOk()
+                ->assertSee('class="b by auth-home-link"', false)
+                ->assertSee('href="'.route('home').'" aria-label="Return to the home page"', false)
+                ->assertSee('fa-house', false)
+                ->assertSee('>Home</span>', false);
+        }
+    }
+
     public function test_header_displays_the_custom_logo_image(): void
     {
         $this->get('/')

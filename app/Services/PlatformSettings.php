@@ -3,9 +3,12 @@
 namespace App\Services;
 
 use App\Models\Setting;
+use Illuminate\Support\Facades\Cache;
 
 class PlatformSettings
 {
+    private const CACHE_KEY = 'skillbridge.platform.settings';
+
     public const DEFAULTS = [
         'site_name' => 'SkillBridge',
         'tagline' => 'I teach what I know, and I learn what I need.',
@@ -20,11 +23,13 @@ class PlatformSettings
     public function all(): array
     {
         if ($this->cache === null) {
-            $stored = Setting::query()->get(['key', 'value'])
-                ->mapWithKeys(fn (Setting $setting) => [$setting->key => $setting->value])
-                ->all();
+            $this->cache = Cache::remember(self::CACHE_KEY, now()->addMinutes(10), function () {
+                $stored = Setting::query()->get(['key', 'value'])
+                    ->mapWithKeys(fn (Setting $setting) => [$setting->key => $setting->value])
+                    ->all();
 
-            $this->cache = array_merge(self::DEFAULTS, array_intersect_key($stored, self::DEFAULTS));
+                return array_merge(self::DEFAULTS, array_intersect_key($stored, self::DEFAULTS));
+            });
         }
 
         return $this->cache;
@@ -45,5 +50,6 @@ class PlatformSettings
         }
 
         $this->cache = array_merge($current, $values);
+        Cache::put(self::CACHE_KEY, $this->cache, now()->addMinutes(10));
     }
 }

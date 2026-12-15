@@ -5,7 +5,7 @@
   <section class="auth-wrap auth-split registration-wrap">
     <div class="auth-card register-card">
       <span class="tag">Join the community</span>
-      <h2>Create your student account</h2>
+      <h2 class="accent-yellow">Create your student account</h2>
       <p class="mu register-intro">Create your account with the essentials. You can add skills and availability from your dashboard later.</p>
       <div class="wants mb small register-credit-note"><i class="fa-solid fa-coins"></i> Your new account starts with 1 credit. Teach to earn more, or spend credits to learn.</div>
       <div class="auth-google-group">

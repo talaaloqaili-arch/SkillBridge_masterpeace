@@ -24,7 +24,7 @@
           ['reviews.index', 'fa-star', 'Reviews'],
       ],
       'More' => [
-          ['notifications.index', 'fa-bell', 'Notifications', null, $me->unreadNotifications()->count()],
+          ['notifications.index', 'fa-bell', 'Notifications', null, $unreadNotificationsCount],
           ['roadmaps.index', 'fa-route', 'AI Learning Roadmaps', 'roadmaps.show'],
           ['settings.edit', 'fa-gear', 'Account Settings'],
       ],

@@ -27,19 +27,20 @@ class SchemaTest extends TestCase
     public function test_all_schema_tables_exist_with_schema_columns(): void
     {
         $expected = [
-            'users' => ['id', 'name', 'email', 'password', 'role', 'profile_photo', 'bio', 'is_active', 'email_verified_at', 'google_id', 'created_at', 'updated_at'],
+            'users' => ['id', 'name', 'email', 'password', 'role', 'profile_photo', 'bio', 'is_active', 'last_active_at', 'email_verified_at', 'google_id', 'created_at', 'updated_at'],
             'categories' => ['id', 'name', 'description', 'created_at', 'updated_at'],
             'skills' => ['id', 'category_id', 'name', 'description', 'created_at', 'updated_at'],
             'user_skill_listings' => ['id', 'user_id', 'skill_id', 'proficiency_level', 'title', 'description', 'listing_type', 'status', 'day_of_week', 'start_time', 'end_time', 'timezone', 'created_at', 'updated_at'],
             'exchanges' => ['id', 'listing_id', 'requester_id', 'recipient_id', 'offered_skill_id', 'message', 'status', 'started_at', 'completed_at', 'created_at', 'updated_at'],
-            'exchange_sessions' => ['id', 'exchange_id', 'skill_id', 'teacher_id', 'learner_id', 'scheduled_at', 'duration_minutes', 'status', 'meeting_link', 'notes', 'created_at', 'updated_at'],
+            'exchange_sessions' => ['id', 'exchange_id', 'skill_id', 'teacher_id', 'learner_id', 'requested_by_id', 'scheduled_at', 'duration_minutes', 'status', 'meeting_link', 'notes', 'created_at', 'updated_at'],
             'credit_system' => ['id', 'user_id', 'exchange_session_id', 'entry_kind', 'amount', 'type', 'description', 'status', 'reviewed_by', 'review_note', 'reviewed_at', 'created_at', 'updated_at'],
             'messages' => ['id', 'exchange_id', 'sender_id', 'message', 'read_at', 'created_at', 'updated_at'],
             'reviews' => ['id', 'exchange_id', 'reviewer_id', 'reviewee_id', 'rating', 'comment', 'created_at', 'updated_at'],
             'reports' => ['id', 'reporter_id', 'reportable_type', 'reportable_id', 'reason', 'description', 'status', 'created_at', 'updated_at'],
-            'ai_roadmaps' => ['id', 'user_id', 'skill_id', 'title', 'description', 'steps', 'created_at', 'updated_at'],
+            'ai_roadmaps' => ['id', 'user_id', 'skill_id', 'title', 'description', 'steps', 'current_level', 'target_level', 'hours_per_week', 'duration_weeks', 'goal', 'created_at', 'updated_at'],
             'notifications' => ['id', 'user_id', 'type', 'data', 'read_at', 'created_at', 'updated_at'],
-            'payments' => ['id', 'payer_id', 'receiver_id', 'exchange_session_id', 'amount', 'currency', 'payment_method', 'payment_provider', 'transaction_id', 'status', 'paid_at', 'description', 'metadata', 'created_at', 'updated_at'],
+            'payments' => ['id', 'payer_id', 'receiver_id', 'exchange_id', 'exchange_session_id', 'amount', 'currency', 'payment_method', 'payment_provider', 'transaction_id', 'stripe_checkout_session_id', 'stripe_payment_intent_id', 'stripe_refund_id', 'status', 'admin_review_status', 'refund_status', 'admin_id', 'paid_at', 'approved_at', 'rejected_at', 'refunded_at', 'rejection_reason', 'description', 'metadata', 'created_at', 'updated_at'],
+            'stripe_webhook_events' => ['id', 'event_id', 'event_type', 'processed_at', 'created_at', 'updated_at'],
             'platform_settings' => ['id', 'site_name', 'tagline', 'contact_email', 'allow_registration', 'max_active_listings', 'announcement', 'created_at', 'updated_at'],
             'settings' => ['id', 'key', 'value', 'created_at', 'updated_at'],
         ];
@@ -104,7 +105,7 @@ class SchemaTest extends TestCase
         $this->assertTrue($payment->exchangeSession->is($session));
         $this->assertTrue($exchange->requester->paymentsAsPayer->first()->is($payment));
         $this->assertTrue($exchange->recipient->paymentsAsReceiver->first()->is($payment));
-        $this->assertSame('12.50', $payment->fresh()->amount);
+        $this->assertSame('12.500', $payment->fresh()->amount);
         $this->assertSame(['source' => 'test'], $payment->fresh()->metadata);
     }
 

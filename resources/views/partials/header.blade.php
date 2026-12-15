@@ -13,10 +13,15 @@
       </span>
       <span class="logo-copy">
         <b>{{ $platform['site_name'] }}</b>
-        <small>Teach. Learn. Grow.</small>
+        <small>Teach. Learn. <span class="accent-yellow">Grow.</span></small>
       </span>
     </a>
   </div>
+  @if(request()->routeIs('login', 'register', 'admin.login'))
+    <a class="b by auth-home-link" href="{{ route('home') }}" aria-label="Return to the home page">
+      <i class="fa-solid fa-house" aria-hidden="true"></i><span>Home</span>
+    </a>
+  @endif
   <nav id="nav" aria-label="Main">
     <ul>
       <li><a href="{{ route('home') }}" @class(['on' => request()->routeIs('home')]) @if(request()->routeIs('home')) aria-current="page" @endif>Home</a></li>
@@ -35,7 +40,7 @@
   <div class="nb" id="nb">
     <button class="b theme-toggle" type="button" data-theme-toggle aria-label="Toggle dark mode"><i class="fa-solid fa-moon"></i></button>
     @auth
-      @php($unread = $me->unreadNotifications()->count())
+      @php($unread = $unreadNotificationsCount ?? $me->unreadNotifications()->count())
       <a class="b theme-toggle bell" href="{{ route('notifications.index') }}" aria-label="Notifications{{ $unread ? " ($unread unread)" : '' }}" title="Notifications">
         <i class="fa-solid fa-bell"></i>
         @if($unread)<span class="dot">{{ $unread > 9 ? '9+' : $unread }}</span>@endif
