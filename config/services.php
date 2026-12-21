@@ -45,8 +45,8 @@ return [
         'key' => env('STRIPE_KEY'),
         'secret' => env('STRIPE_SECRET'),
         'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
-        'currency' => strtolower(env('STRIPE_CURRENCY', 'jod')),
-        'exchange_fee' => env('STRIPE_EXCHANGE_FEE_AMOUNT', '10.000'),
+        'currency' => strtolower(env('STRIPE_CURRENCY', 'usd')),
+        'exchange_fee' => env('STRIPE_EXCHANGE_FEE_AMOUNT', '10.00'),
     ],
 
     'ai' => [

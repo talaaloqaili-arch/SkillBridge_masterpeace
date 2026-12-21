@@ -11,6 +11,7 @@ use App\Models\Payment;
 use App\Models\SkillListing;
 use App\Models\UserSkillListing;
 use App\Models\User;
+use App\Support\CurrencyAmount;
 use App\Notifications\ExchangeRequested;
 use App\Notifications\ExchangeResponded;
 use App\Notifications\ExchangeStatusChanged;
@@ -42,7 +43,11 @@ class ExchangeService
             throw ValidationException::withMessages(['listing' => 'You already have an open exchange for this listing.']);
         }
 
-        $exchange = DB::transaction(function () use ($listing, $requester, $data) {
+        $currency = strtolower(trim((string) config('services.stripe.currency', 'usd')));
+        $amount = trim((string) config('services.stripe.exchange_fee', '10.00'));
+        CurrencyAmount::toMinorUnits($amount, $currency);
+
+        $exchange = DB::transaction(function () use ($listing, $requester, $data, $currency, $amount) {
             $exchange = Exchange::create([
                 'listing_id' => $listing->id,
                 'requester_id' => $requester->id,
@@ -56,8 +61,8 @@ class ExchangeService
                 'payer_id' => $requester->id,
                 'receiver_id' => $listing->user_id,
                 'exchange_id' => $exchange->id,
-                'amount' => (float) config('services.stripe.exchange_fee'),
-                'currency' => strtoupper((string) config('services.stripe.currency', 'usd')),
+                'amount' => $amount,
+                'currency' => strtoupper($currency),
                 'payment_provider' => 'stripe',
                 'status' => Payment::PENDING,
                 'admin_review_status' => Payment::ADMIN_PENDING,

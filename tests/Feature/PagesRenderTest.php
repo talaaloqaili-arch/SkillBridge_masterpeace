@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\AiRoadmap;
 use App\Models\Category;
 use App\Models\Exchange;
+use App\Models\Review;
 use App\Models\Skill;
 use App\Models\SkillListing;
 use App\Models\User;
@@ -29,25 +30,26 @@ class PagesRenderTest extends TestCase
     {
         $listing = SkillListing::active()->first();
 
-        foreach (['/', '/about', '/how-it-works', '/assistant', '/explore', '/explore?q=python', '/listings',
-            '/listings?type=offer&category=programming', '/listings?skill=figma', '/listings/'.$listing->id, '/login', '/register'] as $url) {
+        foreach (['/', '/assistant', '/listings/'.$listing->id, '/login', '/register'] as $url) {
             $this->get($url)->assertOk();
         }
-        $this->get('/listings')->assertSee($listing->title);
+
+        $this->get('/about')->assertRedirect(route('home').'#about');
+        $this->get('/how-it-works')->assertRedirect(route('home').'#how-it-works');
+        $this->get('/explore?q=python')->assertRedirect(route('home').'?q=python#explore');
+        $this->get('/listings?type=offer&category=programming')
+            ->assertRedirect(route('home').'?type=offer&category=programming#listings');
+        $this->get('/listings?skill=figma')->assertRedirect(route('home').'?skill=figma#listings');
+        $this->get('/')->assertSee($listing->title);
     }
 
     public function test_public_search_buttons_use_only_the_accessible_magnifying_glass_icon(): void
     {
-        foreach ([
-            ['/', 'Search skills'],
-            ['/explore', 'Search skills'],
-            ['/listings', 'Search listings'],
-        ] as [$url, $label]) {
-            $this->get($url)
-                ->assertOk()
-                ->assertSee('aria-label="'.$label.'"', false)
-                ->assertSee('<i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>', false);
-        }
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('aria-label="Search skills"', false)
+            ->assertSee('aria-label="Search listings"', false)
+            ->assertSee('<i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>', false);
 
         $maya = User::where('email', 'maya@skillbridge.test')->firstOrFail();
         $this->actingAs($maya)->get('/students')
@@ -58,11 +60,11 @@ class PagesRenderTest extends TestCase
 
     public function test_searches_with_no_results_show_the_branded_empty_state(): void
     {
-        $this->get('/listings?q=notexistingterm987xyz')
+        $this->followingRedirects()->get('/listings?q=notexistingterm987xyz')
             ->assertOk()
             ->assertSee('No listings match your search');
 
-        $this->get('/explore?q=notexistingterm987xyz')
+        $this->followingRedirects()->get('/explore?q=notexistingterm987xyz')
             ->assertOk()
             ->assertSee('No skills found')
             ->assertSee('Nothing matches');
@@ -161,23 +163,25 @@ class PagesRenderTest extends TestCase
             ->assertDontSee('emoji-icons.css');
     }
 
-    public function test_public_navigation_uses_named_routes_and_marks_the_current_page(): void
+    public function test_public_navigation_targets_landing_sections_in_order(): void
     {
-        $listing = SkillListing::active()->firstOrFail();
-        $pages = [
-            ['/', 'home', 'Home'],
-            ['/explore', 'explore.skills', 'Explore Skills'],
-            ['/listings', 'listings.browse', 'Browse Listings'],
-            ['/listings/'.$listing->id, 'listings.browse', 'Browse Listings'],
-            ['/how-it-works', 'how', 'How It Works'],
-        ];
+        $html = $this->get('/')->assertOk()->getContent();
+        preg_match('~<nav id="nav".*?</nav>~s', $html, $primaryNavigation);
+        $navigation = $primaryNavigation[0] ?? '';
 
-        foreach ($pages as [$path, $routeName, $label]) {
-            $html = $this->get($path)->assertOk()->getContent();
-            $activeLink = '~href="'.preg_quote(route($routeName), '~').'" class="on"\s+aria-current="page"\s*>\s*'.preg_quote($label, '~').'</a>~';
-            $this->assertSame(1, preg_match($activeLink, $html));
-            $this->assertSame(1, substr_count($html, 'aria-current="page"'));
+        $sections = ['home', 'explore', 'listings', 'how-it-works', 'about'];
+        $positions = [];
+        foreach ($sections as $section) {
+            $this->assertStringContainsString('href="#'.$section.'"', $navigation);
+            $this->assertStringContainsString('data-nav-section-link="'.$section.'"', $navigation);
+            $positions[] = strpos($navigation, 'href="#'.$section.'"');
         }
+
+        $sortedPositions = $positions;
+        sort($sortedPositions);
+        $this->assertSame($sortedPositions, $positions);
+        $this->assertSame(1, substr_count($navigation, 'aria-current="location"'));
+        $this->assertMatchesRegularExpression('~class="on".*aria-current="location"~', $navigation);
     }
 
     public function test_home_landing_sections_remain_available(): void
@@ -188,17 +192,86 @@ class PagesRenderTest extends TestCase
             ->assertSee('Learn Something New.')
             ->assertSee('href="#listings"', false)
             ->assertSee('href="#how-it-works"', false)
-            ->assertSee('id="top"', false)
+            ->assertSee('id="home"', false)
             ->assertSee('id="explore"', false)
             ->assertSee('id="listings"', false)
             ->assertSee('id="how-it-works"', false)
-            ->assertSee('id="about"', false);
+            ->assertSee('id="about"', false)
+            ->assertSee('id="faq"', false)
+            ->assertSee('data-landing-nav', false);
 
+    }
+
+    public function test_landing_listing_cards_show_owner_rating_and_latest_comment(): void
+    {
+        $exchange = Exchange::factory()->completed()->create();
+        $listing = $exchange->listing;
+        $listing->forceFill([
+            'created_at' => now()->addMinute(),
+            'updated_at' => now()->addMinute(),
+        ])->save();
+
+        Review::create([
+            'exchange_id' => $exchange->id,
+            'reviewer_id' => $exchange->requester_id,
+            'reviewee_id' => $listing->user_id,
+            'rating' => 5,
+            'comment' => 'A clear and helpful learning session.',
+        ]);
+
+        $unreviewedUser = User::factory()->create();
+        $unreviewedListing = SkillListing::factory()->for($unreviewedUser)->create([
+            'created_at' => now()->addMinutes(2),
+            'updated_at' => now()->addMinutes(2),
+        ]);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee($listing->title)
+            ->assertSee('A clear and helpful learning session.')
+            ->assertSee($exchange->requester->name)
+            ->assertSee($unreviewedListing->title)
+            ->assertSee('No reviews yet.');
+    }
+
+    public function test_landing_page_has_no_duplicate_ids(): void
+    {
+        $html = $this->get('/')->assertOk()->getContent();
+        preg_match_all('/\sid="([^"]+)"/', $html, $matches);
+        $counts = array_count_values($matches[1]);
+        $duplicates = array_keys(array_filter($counts, fn (int $count) => $count > 1));
+
+        $this->assertSame([], $duplicates);
     }
 
     public function test_listing_cards_use_the_matching_cover_images(): void
     {
-        $response = $this->get('/listings')->assertOk();
+        $category = Category::where('name', 'Programming')->firstOrFail();
+        $user = User::factory()->create();
+        $titles = [
+            'Python essentials — from first lines to a small project',
+            'Design with Figma: wireframe to clickable prototype',
+            'Content that connects: plan a social campaign',
+            'Make sense of data with Excel',
+            'Conversational English practice',
+            'Build your first Laravel app',
+            'Looking for a Figma mentor',
+            'Need help with SEO for my side project',
+            'Want to learn PHP basics',
+            'Teach me Power BI dashboards',
+        ];
+
+        foreach ($titles as $index => $title) {
+            $skill = Skill::factory()->for($category)->create(['name' => 'Cover test skill '.$index]);
+            $createdAt = now()->addSeconds($index + 1);
+            SkillListing::factory()->for($user)->for($skill)->create([
+                'title' => $title,
+                'created_at' => $createdAt,
+                'updated_at' => $createdAt,
+            ]);
+        }
+
+        $response = $this->get('/')->assertOk();
 
         foreach ([
             '02_python_essentials.png',
@@ -224,7 +297,7 @@ class PagesRenderTest extends TestCase
             'title' => 'Custom programming lesson',
         ]);
 
-        $this->get('/listings?category=programming')
+        $this->followingRedirects()->get('/listings?category=programming')
             ->assertOk()
             ->assertSee($listing->title)
             ->assertSee(asset('images/cards/01_laravel_react.png'), false);

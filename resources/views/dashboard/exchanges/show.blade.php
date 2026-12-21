@@ -35,12 +35,12 @@
         <div class="panel">
           <div class="panel-head"><h3><i class="fa-solid fa-credit-card"></i> Exchange payment</h3><x-badge :status="$payment->status" /></div>
           <dl class="kv">
-            <dt>Amount</dt><dd>{{ number_format($payment->amount, $payment->currency === 'JOD' ? 3 : 2) }} {{ $payment->currency }}</dd>
+            <dt>Amount</dt><dd>{{ \App\Support\CurrencyAmount::format($payment->amount, $payment->currency) }} {{ $payment->currency }}</dd>
             <dt>Payment status</dt><dd>{{ ucfirst(str_replace('_', ' ', $payment->status)) }}</dd>
             <dt>Admin review</dt><dd>{{ ucfirst($payment->admin_review_status) }}</dd>
           </dl>
           @if($payment->status !== \App\Models\Payment::PAID && $exchange->requester_id === $me->id)
-            <form method="POST" action="{{ route('payments.checkout', $exchange) }}" class="mt" data-confirm="Proceed to secure Stripe Checkout for {{ number_format($payment->amount, $payment->currency === 'JOD' ? 3 : 2) }} {{ $payment->currency }}?" data-confirm-label="Proceed to payment">
+            <form method="POST" action="{{ route('payments.checkout', $exchange) }}" class="mt" data-confirm="Proceed to secure Stripe Checkout for {{ \App\Support\CurrencyAmount::format($payment->amount, $payment->currency) }} {{ $payment->currency }}?" data-confirm-label="Proceed to payment">
               @csrf
               <button class="b by b-block" type="submit"><i class="fa-solid fa-lock"></i>Proceed to Stripe payment</button>
             </form>

@@ -72,17 +72,34 @@
             @elseif(! $listing->isActive())
               <p class="mu small">This listing is not accepting requests right now.</p>
             @else
+              @php($selectedOfferedSkill = $mySkills->firstWhere('id', (int) old('offered_skill_id')))
               <form method="POST" action="{{ route('exchanges.store', $listing) }}" class="stack" novalidate>
                 @csrf
                 <x-error name="listing" />
                 <div class="field">
-                  <label for="offered_skill_id">Skill you offer in return</label>
-                  <select id="offered_skill_id" name="offered_skill_id" required @class(['inp', 'is-invalid' => $errors->has('offered_skill_id')])>
-                    <option value="">Choose a skill</option>
+                  <label for="offered_skill_search">Skill you offer in return</label>
+                  <div class="sb-skill-picker" data-sb-skill-picker>
+                    <input id="offered_skill_search" type="search" class="inp{{ $errors->has('offered_skill_id') ? ' is-invalid' : '' }}"
+                           value="{{ $selectedOfferedSkill ? $selectedOfferedSkill->name.' ('.$selectedOfferedSkill->pivot->proficiency_level.')' : '' }}"
+                           placeholder="Type a skill or category to search"
+                           autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false"
+                           aria-controls="offered_skill_suggestions" aria-required="true"
+                           @if($errors->has('offered_skill_id')) aria-invalid="true" aria-describedby="offered_skill_id-error" @endif>
+                    <input id="offered_skill_id" type="hidden" name="offered_skill_id" value="{{ $selectedOfferedSkill?->id }}">
+                    <div id="offered_skill_suggestions" class="sb-skill-picker__suggestions" role="listbox" hidden>
                     @foreach($mySkills as $skill)
-                      <option value="{{ $skill->id }}" @selected(old('offered_skill_id') == $skill->id)>{{ $skill->name }} ({{ $skill->pivot->proficiency_level }})</option>
+                        @php($categoryName = $skill->category?->name ?? 'Other')
+                        <button type="button" class="sb-skill-picker__option" role="option" aria-selected="false"
+                                data-skill-id="{{ $skill->id }}"
+                                data-label="{{ $skill->name }} ({{ $skill->pivot->proficiency_level }})"
+                                data-search="{{ \Illuminate\Support\Str::lower($skill->name.' '.$categoryName.' '.$skill->pivot->proficiency_level) }}">
+                          <span>{{ $skill->name }} <small>({{ $skill->pivot->proficiency_level }})</small></span>
+                          <small>{{ $categoryName }}</small>
+                        </button>
                     @endforeach
-                  </select>
+                    </div>
+                    <p class="sb-skill-picker__empty" role="status" aria-live="polite" hidden>No skills match that search.</p>
+                  </div>
                   @if($mySkills->isEmpty())
                     <span class="help">Add skills on <a class="link" href="{{ route('my-skills.index') }}">My Skills</a> to offer one in return.</span>
                   @endif
@@ -95,7 +112,7 @@
                             placeholder="Hi {{ $listing->user->name }}! I'd love to learn {{ $listing->skill->name }}…">{{ old('message') }}</textarea>
                   <x-error name="message" />
                 </div>
-                <div class="flash flash-info"><i class="fa-solid fa-credit-card"></i><span>Platform payment: <b>{{ number_format((float) config('services.stripe.exchange_fee'), config('services.stripe.currency') === 'jod' ? 3 : 2) }} {{ strtoupper(config('services.stripe.currency')) }}</b>. The exchange is unpaid until Stripe confirms payment.</span></div>
+                <div class="flash flash-info"><i class="fa-solid fa-credit-card"></i><span>Platform payment: <b>{{ \App\Support\CurrencyAmount::format((string) config('services.stripe.exchange_fee'), (string) config('services.stripe.currency')) }} {{ strtoupper(config('services.stripe.currency')) }}</b>. The exchange is unpaid until Stripe confirms payment.</span></div>
                 <button class="b by" type="submit" data-loading-text="Sending…"><i class="fa-solid fa-paper-plane"></i>Send request &amp; continue to payment</button>
               </form>
             @endif
@@ -105,3 +122,106 @@
     </div>
   </section>
 @endsection
+
+@push('scripts')
+  <script>
+    (() => {
+      const picker = document.querySelector('[data-sb-skill-picker]');
+      if (!picker) return;
+
+      const input = picker.querySelector('[role="combobox"]');
+      const hidden = picker.querySelector('#offered_skill_id');
+      const list = picker.querySelector('[role="listbox"]');
+      const empty = picker.querySelector('.sb-skill-picker__empty');
+      const options = [...list.querySelectorAll('[role="option"]')];
+      let activeIndex = -1;
+
+      const visibleOptions = () => options.filter((option) => !option.hidden);
+      const close = () => {
+        list.hidden = true;
+        input.setAttribute('aria-expanded', 'false');
+        input.removeAttribute('aria-activedescendant');
+        activeIndex = -1;
+        options.forEach((option) => {
+          option.classList.remove('is-active');
+          option.setAttribute('aria-selected', 'false');
+        });
+      };
+      const filter = (value) => {
+        const query = value.trim().toLocaleLowerCase();
+        let matches = 0;
+        options.forEach((option) => {
+          option.hidden = !option.dataset.search.includes(query);
+          if (!option.hidden) matches++;
+        });
+        empty.hidden = matches > 0;
+        list.hidden = false;
+        input.setAttribute('aria-expanded', 'true');
+        input.removeAttribute('aria-activedescendant');
+        activeIndex = -1;
+        options.forEach((option) => {
+          option.classList.remove('is-active');
+          option.setAttribute('aria-selected', 'false');
+        });
+      };
+      const highlight = (index) => {
+        const matches = visibleOptions();
+        if (!matches.length) return;
+        activeIndex = (index + matches.length) % matches.length;
+        matches.forEach((option, position) => {
+          const active = position === activeIndex;
+          option.classList.toggle('is-active', active);
+          option.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        input.setAttribute('aria-activedescendant', matches[activeIndex].id);
+      };
+      const choose = (option) => {
+        input.value = option.dataset.label;
+        hidden.value = option.dataset.skillId;
+        input.setCustomValidity('');
+        close();
+      };
+
+      options.forEach((option, index) => {
+        option.id = `offered-skill-option-${index}`;
+        option.addEventListener('click', () => choose(option));
+      });
+
+      input.addEventListener('focus', () => filter(input.value));
+      input.addEventListener('input', () => {
+        hidden.value = '';
+        input.setCustomValidity('');
+        filter(input.value);
+      });
+      input.addEventListener('keydown', (event) => {
+        if (event.key === 'ArrowDown') {
+          event.preventDefault();
+          if (list.hidden) filter(input.value);
+          highlight(activeIndex + 1);
+        } else if (event.key === 'ArrowUp') {
+          event.preventDefault();
+          if (list.hidden) filter(input.value);
+          highlight(activeIndex < 0 ? visibleOptions().length - 1 : activeIndex - 1);
+        } else if (event.key === 'Enter' && !list.hidden) {
+          const matches = visibleOptions();
+          if (matches.length) {
+            event.preventDefault();
+            choose(matches[activeIndex >= 0 ? activeIndex : 0]);
+          }
+        } else if (event.key === 'Escape') {
+          close();
+        }
+      });
+      document.addEventListener('click', (event) => {
+        if (!picker.contains(event.target)) close();
+      });
+      picker.closest('form').addEventListener('submit', (event) => {
+        if (!hidden.value) {
+          input.setCustomValidity('Choose a skill from the suggestions.');
+          input.reportValidity();
+          event.preventDefault();
+        }
+      });
+    })();
+  </script>
+@endpush

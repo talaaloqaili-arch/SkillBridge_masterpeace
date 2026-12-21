@@ -21,8 +21,8 @@ Route::get('/about', [PageController::class, 'about'])->name('about');
 Route::get('/privacy-policy', [PageController::class, 'privacy'])->name('privacy');
 Route::get('/how-it-works', [PageController::class, 'how'])->name('how');
 Route::get('/assistant', [PageController::class, 'assistant'])->name('assistant');
-Route::get('/explore', [ExploreController::class, 'skills'])->name('explore.skills');
-Route::get('/listings', [ExploreController::class, 'listings'])->name('listings.browse');
+Route::get('/explore', [PageController::class, 'exploreRedirect'])->name('explore.skills');
+Route::get('/listings', [PageController::class, 'listingsRedirect'])->name('listings.browse');
 Route::get('/listings/{listing}', [ExploreController::class, 'show'])->whereNumber('listing')->name('listings.show');
 Route::get('/chatbot', [ChatbotController::class, 'index'])->name('chatbot.index');
 Route::get('/chatbot/conversations/{conversation}', [ChatbotController::class, 'history'])

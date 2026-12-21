@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Exceptions\StripeConfigurationException;
 use App\Models\Payment;
+use App\Support\CurrencyAmount;
 use Stripe\Checkout\Session;
 use Stripe\Exception\AuthenticationException;
 use Stripe\Refund;
@@ -15,8 +16,13 @@ class StripePaymentService
 
     public function createCheckoutSession(Payment $payment): Session
     {
-        $currency = strtolower($payment->currency);
-        $amount = self::amountInMinorUnits((string) $payment->amount, $currency);
+        $currency = strtolower(trim($payment->currency));
+        $amount = CurrencyAmount::toMinorUnits((string) $payment->amount, $currency);
+        $metadata = [
+            'payment_id' => (string) $payment->id,
+            'exchange_id' => (string) $payment->exchange_id,
+            'user_id' => (string) $payment->payer_id,
+        ];
 
         try {
             $session = $this->stripe()->checkout->sessions->create([
@@ -34,10 +40,9 @@ class StripePaymentService
                         ],
                     ],
                 ]],
-                'metadata' => [
-                    'payment_id' => (string) $payment->id,
-                    'exchange_id' => (string) $payment->exchange_id,
-                    'user_id' => (string) $payment->payer_id,
+                'metadata' => $metadata,
+                'payment_intent_data' => [
+                    'metadata' => $metadata,
                 ],
                 'success_url' => route('payments.success').'?session_id={CHECKOUT_SESSION_ID}',
                 'cancel_url' => route('payments.cancel').'?session_id={CHECKOUT_SESSION_ID}',
@@ -57,14 +62,7 @@ class StripePaymentService
 
     public static function amountInMinorUnits(string $amount, string $currency): int
     {
-        $currency = strtolower($currency);
-        $precision = match ($currency) {
-            'bif', 'clp', 'djf', 'gnf', 'jpy', 'kmf', 'krw', 'mga', 'pyg', 'rwf', 'ugx', 'vnd', 'vuv', 'xaf', 'xof', 'xpf' => 0,
-            'bhd', 'jod', 'kwd', 'omr', 'tnd' => 3,
-            default => 2,
-        };
-
-        return (int) round((float) $amount * (10 ** $precision));
+        return CurrencyAmount::toMinorUnits($amount, $currency);
     }
 
     public function refund(Payment $payment): Refund
@@ -95,6 +93,10 @@ class StripePaymentService
         $secret = trim((string) config('services.stripe.secret'));
         if ($secret === '') {
             throw new StripeConfigurationException('STRIPE_SECRET is not configured.');
+        }
+
+        if (app()->environment(['local', 'testing']) && preg_match('/\A(?:sk|rk)_live_/', $secret)) {
+            throw new StripeConfigurationException('Live Stripe keys are disabled in local and testing environments.');
         }
 
         return $this->stripe = new StripeClient($secret);

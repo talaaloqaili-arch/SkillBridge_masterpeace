@@ -6,6 +6,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Validation\ValidationException;
 
+/**
+ * @property string $currency
+ */
 class Payment extends Model
 {
     public const PENDING = 'pending';

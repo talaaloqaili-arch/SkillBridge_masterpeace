@@ -7,6 +7,7 @@ use App\Models\Exchange;
 use App\Models\Payment;
 use App\Models\StripeWebhookEvent;
 use App\Notifications\PaymentStatusChanged;
+use App\Support\CurrencyAmount;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -19,6 +20,11 @@ class StripeWebhookController extends Controller
     {
         $secret = (string) config('services.stripe.webhook_secret');
         $signature = (string) $request->header('Stripe-Signature');
+        if ($secret === '') {
+            Log::error('Stripe webhook secret is not configured.');
+
+            return response()->json(['error' => 'Webhook is not configured'], 503);
+        }
 
         try {
             $event = Webhook::constructEvent($request->getContent(), $signature, $secret);
@@ -44,6 +50,8 @@ class StripeWebhookController extends Controller
             match ($event->type) {
                 'checkout.session.completed' => $this->checkoutCompleted($event->data->object),
                 'checkout.session.expired' => $this->checkoutExpired($event->data->object),
+                'checkout.session.async_payment_succeeded' => $this->checkoutCompleted($event->data->object),
+                'checkout.session.async_payment_failed' => $this->checkoutFailed($event->data->object),
                 'payment_intent.payment_failed' => $this->paymentFailed($event->data->object),
                 'charge.refunded' => $this->chargeRefunded($event->data->object),
                 default => null,
@@ -55,6 +63,10 @@ class StripeWebhookController extends Controller
 
     private function checkoutCompleted(object $session): void
     {
+        if (($session->payment_status ?? null) !== 'paid') {
+            return;
+        }
+
         $payment = Payment::query()
             ->when(isset($session->metadata->payment_id), fn ($q) => $q->whereKey((int) $session->metadata->payment_id))
             ->when(! isset($session->metadata->payment_id), fn ($q) => $q->where('stripe_checkout_session_id', $session->id))
@@ -62,6 +74,17 @@ class StripeWebhookController extends Controller
             ->first();
         if (! $payment) {
             Log::warning('Stripe checkout completed but payment was not found.', ['session_id' => $session->id]);
+            return;
+        }
+
+        $expectedAmount = CurrencyAmount::toMinorUnits((string) $payment->amount, strtolower($payment->currency));
+        if (strtolower((string) ($session->currency ?? '')) !== strtolower($payment->currency)
+            || (int) ($session->amount_total ?? -1) !== $expectedAmount) {
+            Log::warning('Stripe checkout amount or currency did not match the payment record.', [
+                'payment_id' => $payment->id,
+                'session_id' => $session->id,
+            ]);
+
             return;
         }
 
@@ -87,19 +110,37 @@ class StripeWebhookController extends Controller
     private function checkoutExpired(object $session): void
     {
         $payment = Payment::query()->where('stripe_checkout_session_id', $session->id)->lockForUpdate()->first();
-        if ($payment && $payment->status !== Payment::PAID) {
+        if ($payment && \in_array($payment->status, [Payment::PENDING, Payment::PROCESSING], true)) {
             $payment->update(['status' => Payment::EXPIRED]);
             $payment->payer->notify(new PaymentStatusChanged($payment, 'Payment expired', 'Your Stripe checkout session expired.', 'fa-clock'));
         }
     }
 
+    private function checkoutFailed(object $session): void
+    {
+        $payment = Payment::query()->where('stripe_checkout_session_id', $session->id)->lockForUpdate()->first();
+        if ($payment && \in_array($payment->status, [Payment::PENDING, Payment::PROCESSING], true)) {
+            $payment->update(['status' => Payment::FAILED]);
+            $payment->payer->notify(new PaymentStatusChanged($payment, 'Payment failed', 'Stripe could not complete your payment.', 'fa-circle-xmark'));
+        }
+    }
+
     private function paymentFailed(object $intent): void
     {
-        $payment = Payment::query()->where('stripe_payment_intent_id', $intent->id)->lockForUpdate()->first();
+        $paymentId = $intent->metadata->payment_id ?? null;
+        $payment = $paymentId
+            ? Payment::query()->lockForUpdate()->find((int) $paymentId)
+            : null;
         if (! $payment) {
-            $payment = Payment::query()->where('stripe_checkout_session_id', $intent->metadata->checkout_session_id ?? '')->lockForUpdate()->first();
+            $payment = Payment::query()->where('stripe_payment_intent_id', $intent->id)->lockForUpdate()->first();
         }
-        if ($payment) {
+        if (! $payment) {
+            $sessionId = $intent->metadata->checkout_session_id ?? null;
+            $payment = $sessionId
+                ? Payment::query()->where('stripe_checkout_session_id', $sessionId)->lockForUpdate()->first()
+                : null;
+        }
+        if ($payment && \in_array($payment->status, [Payment::PENDING, Payment::PROCESSING], true)) {
             $payment->update(['status' => Payment::FAILED]);
             $payment->payer->notify(new PaymentStatusChanged($payment, 'Payment failed', 'Stripe could not complete your payment.', 'fa-circle-xmark'));
         }

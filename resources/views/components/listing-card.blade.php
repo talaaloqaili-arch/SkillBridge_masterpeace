@@ -1,4 +1,4 @@
-@props(['listing', 'match' => null])
+@props(['listing', 'match' => null, 'showReview' => false])
 @php
   $coverImages = [
     'Laravel & React' => '01_laravel_react.png',
@@ -42,6 +42,23 @@
   <h3><a href="{{ route('listings.show', $listing) }}">{{ $listing->title }}</a></h3>
   <p class="mu desc">{{ $listing->description }}</p>
   <div class="wants"><i class="fa-solid fa-tag"></i> {{ $listing->isOffer() ? 'TEACHES' : 'WANTS TO LEARN' }}: {{ $listing->skill->name }}</div>
+  @if($showReview)
+    <div class="listing-card-review">
+      @if($listing->user->reviews_received_count > 0)
+        <div class="listing-card-review__rating">
+          <x-stars :rating="$listing->user->reviews_received_avg_rating" />
+          <span>{{ number_format((float) $listing->user->reviews_received_avg_rating, 1) }} / 5 · {{ $listing->user->reviews_received_count }} {{ \Illuminate\Support\Str::plural('review', $listing->user->reviews_received_count) }}</span>
+        </div>
+        @php($review = $listing->user->latestReviewReceived)
+        <p class="listing-card-review__comment">{{ $review?->comment ?: 'No comment.' }}</p>
+        @if($review?->reviewer)
+          <small class="listing-card-review__reviewer">— {{ $review->reviewer->name }}</small>
+        @endif
+      @else
+        <p class="listing-card-review__empty">No reviews yet.</p>
+      @endif
+    </div>
+  @endif
   @if($match === 2)
     <div class="match-flag"><i class="fa-solid fa-circle-check"></i> Two-way match — they want a skill you know</div>
   @endif

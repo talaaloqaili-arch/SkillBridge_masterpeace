@@ -10,6 +10,9 @@ use App\Services\StripePaymentService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
+use Stripe\Exception\ApiErrorException;
+use Stripe\Exception\InvalidRequestException;
 
 class StripePaymentController extends Controller
 {
@@ -31,11 +34,48 @@ class StripePaymentController extends Controller
         try {
             $session = $stripe->createCheckoutSession($payment);
         } catch (StripeConfigurationException $exception) {
-            Log::error('Stripe Checkout could not start because configuration is missing.', [
+            Log::error('Stripe Checkout configuration was rejected.', [
                 'payment_id' => $payment->id,
             ]);
 
-            return back()->with('error', 'Stripe rejected the configured API key. Replace STRIPE_SECRET with a valid key from your Stripe account.');
+            return back()->with('error', 'Stripe configuration was rejected. Verify that the key belongs to this account and matches the current environment.');
+        } catch (InvalidArgumentException $exception) {
+            Log::error('Stripe Checkout received an invalid amount or currency.', [
+                'payment_id' => $payment->id,
+                'currency' => $payment->currency,
+            ]);
+
+            return back()->with('error', 'The payment amount or currency is invalid. Check STRIPE_CURRENCY and STRIPE_EXCHANGE_FEE_AMOUNT.');
+        } catch (InvalidRequestException $exception) {
+            $currency = strtoupper($payment->currency);
+            Log::error('Stripe rejected the checkout request.', [
+                'payment_id' => $payment->id,
+                'currency' => $payment->currency,
+                'stripe_code' => $exception->getStripeCode(),
+                'stripe_param' => $exception->getStripeParam(),
+                'stripe_request_id' => $exception->getRequestId(),
+            ]);
+
+            $message = $exception->getStripeParam() === 'line_items[0][price_data][currency]'
+                ? "This Stripe account does not accept {$currency} in its current mode. Configure a currency supported by this account; no payment was made."
+                : 'Stripe rejected the checkout settings. Verify the payment configuration and try again.';
+
+            return back()->with('error', $message);
+        } catch (ApiErrorException $exception) {
+            Log::error('Stripe Checkout session creation failed.', [
+                'payment_id' => $payment->id,
+                'currency' => $payment->currency,
+                'stripe_code' => $exception->getStripeCode(),
+                'stripe_request_id' => $exception->getRequestId(),
+            ]);
+
+            return back()->with('error', 'Stripe could not start checkout. Verify the Stripe configuration and try again.');
+        }
+
+        if (! $session->url) {
+            Log::error('Stripe Checkout returned a session without a URL.', ['payment_id' => $payment->id]);
+
+            return back()->with('error', 'Stripe did not return a checkout link. Please try again.');
         }
 
         return redirect()->away($session->url);

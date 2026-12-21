@@ -9,7 +9,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const categoryFilter = document.getElementById('skillCategoryFilter');
     const skillsTable = document.getElementById('skillsTable');
     const skillsCount = document.getElementById('skillsCount');
-    const skillsTicketTotal = document.getElementById('skillsTicketTotal');
     const pagination = document.getElementById('skillsPagination');
     const message = document.getElementById('skillsMessage');
     const form = document.getElementById('skillForm');
@@ -167,7 +166,6 @@ document.addEventListener('DOMContentLoaded', () => {
             displaySkills(result.data);
             renderPagination(result.meta);
             skillsCount.textContent = `${result.meta.total} ${result.meta.total === 1 ? 'skill' : 'skills'}`;
-            skillsTicketTotal.textContent = String(result.meta.total);
             currentPage = result.meta.current_page;
             showMessage('');
         } catch (error) {

@@ -16,7 +16,7 @@ class PlatformSettingsCacheTest extends TestCase
     public function test_settings_are_cached_across_instances_and_updated_cache_is_visible(): void
     {
         Cache::flush();
-        Setting::query()->create(['key' => 'site_name', 'value' => 'Original']);
+        Setting::query()->updateOrCreate(['key' => 'site_name'], ['value' => 'Original']);
         $settingsReads = 0;
 
         DB::listen(function ($query) use (&$settingsReads): void {

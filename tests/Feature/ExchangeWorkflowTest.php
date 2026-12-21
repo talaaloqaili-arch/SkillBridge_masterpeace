@@ -4,11 +4,13 @@ namespace Tests\Feature;
 
 use App\Models\Exchange;
 use App\Models\ExchangeSession;
+use App\Models\Category;
 use App\Models\Notification;
 use App\Models\Payment;
 use App\Models\Skill;
 use App\Models\SkillListing;
 use App\Models\User;
+use App\Models\UserSkillListing;
 use App\Services\CreditService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -33,13 +35,61 @@ class ExchangeWorkflowTest extends TestCase
 
     private function requestExchange(): Exchange
     {
-        $offered = Skill::factory()->create();
+        $offered = $this->addOfferedSkill();
         $this->actingAs($this->requester)->post(route('exchanges.store', $this->listing), [
             'offered_skill_id' => $offered->id,
             'message' => 'Hi! I would love to learn this skill from you.',
         ])->assertSessionHasNoErrors();
 
         return Exchange::latest('id')->firstOrFail();
+    }
+
+    private function addOfferedSkill(?Skill $skill = null): Skill
+    {
+        $skill ??= Skill::factory()->create();
+        $this->requester->listings()->create([
+            'skill_id' => $skill->id,
+            'proficiency_level' => 'intermediate',
+            'title' => 'I can teach '.$skill->name,
+            'listing_type' => UserSkillListing::TYPE_OFFER,
+            'status' => UserSkillListing::STATUS_ACTIVE,
+            'day_of_week' => 1,
+            'start_time' => '18:00',
+            'end_time' => '20:00',
+            'timezone' => 'Asia/Amman',
+        ]);
+
+        return $skill;
+    }
+
+    public function test_exchange_form_searches_only_skills_and_categories_the_student_offers(): void
+    {
+        $category = Category::factory()->create(['name' => 'Programming']);
+        $ownedSkill = Skill::factory()->create(['category_id' => $category->id, 'name' => 'StudentOwnedSkill']);
+        $this->addOfferedSkill($ownedSkill);
+        Skill::factory()->create(['name' => 'ForeignSecretSkill']);
+
+        $this->actingAs($this->requester)
+            ->get(route('listings.show', $this->listing))
+            ->assertOk()
+            ->assertSee('role="combobox"', false)
+            ->assertSee('Programming')
+            ->assertSee('StudentOwnedSkill (intermediate)')
+            ->assertDontSee('ForeignSecretSkill');
+    }
+
+    public function test_exchange_request_rejects_a_skill_not_offered_by_the_requester(): void
+    {
+        $unownedSkill = Skill::factory()->create();
+
+        $this->actingAs($this->requester)
+            ->post(route('exchanges.store', $this->listing), [
+                'offered_skill_id' => $unownedSkill->id,
+                'message' => 'I would love to learn this skill.',
+            ])
+            ->assertSessionHasErrors('offered_skill_id');
+
+        $this->assertSame(0, Exchange::count());
     }
 
     public function test_full_exchange_workflow(): void
@@ -167,7 +217,7 @@ class ExchangeWorkflowTest extends TestCase
     {
         $this->requestExchange();
         $this->actingAs($this->requester)->post(route('exchanges.store', $this->listing), [
-            'offered_skill_id' => Skill::factory()->create()->id,
+            'offered_skill_id' => $this->addOfferedSkill()->id,
             'message' => 'Second request for the same listing.',
         ])
             ->assertSessionHasErrors('listing');

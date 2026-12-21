@@ -1,8 +1,4 @@
-@extends('layouts.app')
-@section('title', 'About Us')
-
-@section('content')
-  <section class="dark">
+  <section class="dark" id="about" data-nav-section="about">
     <div class="wrap about">
       <div data-reveal="left">
         <span class="tag">About Us</span>
@@ -38,8 +34,7 @@
       </div>
     </div>
   </section>
-
-  <section class="wrap">
+  <section class="wrap" id="about-features" data-nav-section="about">
     <span class="tag" data-reveal="up">What you can do here</span>
     <h2 data-reveal="up" data-reveal-delay="70">Everything you need for a fair exchange.</h2>
     <div class="g3">
@@ -60,6 +55,3 @@
       </div>
     </div>
   </section>
-
-  @include('pages._join')
-@endsection

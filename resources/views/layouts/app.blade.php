@@ -5,6 +5,7 @@
     @stack('head')
   </head>
   <body @class([
+    'landing-page' => request()->routeIs('home'),
     'auth-page' => request()->routeIs('login', 'admin.login', 'register'),
     'registration-page' => request()->routeIs('register'),
   ])>

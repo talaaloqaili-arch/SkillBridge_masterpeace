@@ -76,6 +76,16 @@ php artisan migrate --seed
 php artisan serve
 ```
 
+### Stripe test payments
+
+Use Stripe **test-mode** keys while developing: `STRIPE_KEY` should be a test publishable key, `STRIPE_SECRET` a test secret key, and `STRIPE_WEBHOOK_SECRET` the signing secret from your test webhook listener. Set `STRIPE_CURRENCY` to a currency enabled for that Stripe account in Test Mode, and keep `STRIPE_EXCHANGE_FEE_AMOUNT` in major units (for example, `10.00` USD). The backend stores the configured amount and currency with each payment and converts to Stripe minor units only when creating Checkout.
+
+The webhook endpoint is `POST /api/stripe/webhook`. Configure it to send Checkout completion/expiration, payment failure, and refund events. A browser return to the success page is informational; only a verified webhook marks a payment paid. Run the local payment workflow tests with:
+
+```bash
+php artisan test --filter=StripePaymentWorkflowTest
+```
+
 ## Documentation
 
 Full technical documentation (schema, models, services, routes) is in [`SKILLBRIDGE_DOCUMENTATION.md`](SKILLBRIDGE_DOCUMENTATION.md).

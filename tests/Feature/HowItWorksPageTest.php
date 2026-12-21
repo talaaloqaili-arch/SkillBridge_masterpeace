@@ -9,12 +9,16 @@ class HowItWorksPageTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_how_it_works_page_renders_steps_faqs_and_blade_interactions(): void
+    public function test_how_it_works_route_redirects_to_its_landing_section(): void
     {
         $this->get('/how-it-works')
+            ->assertRedirect(route('home').'#how-it-works');
+    }
+
+    public function test_steps_and_faqs_render_on_the_landing_page(): void
+    {
+        $this->get('/')
             ->assertOk()
-            ->assertViewIs('pages.how')
-            ->assertSee('<title>How It Works · SkillBridge</title>', false)
             ->assertSee('Three simple steps. A two-way win.')
             ->assertSee('Browse listings to find a peer whose skills match what you want to learn.')
             ->assertSee('Request an exchange, schedule sessions, and take turns teaching and learning.')
@@ -23,7 +27,7 @@ class HowItWorksPageTest extends TestCase
             ->assertSee('Do I need to be an expert to teach?')
             ->assertSee('aria-expanded="true"', false)
             ->assertSee('aria-expanded="false"', false)
-            ->assertSee(route('explore.skills'), false)
+            ->assertSee(route('home').'#explore', false)
             ->assertSee('Join SkillBridge');
     }
 }

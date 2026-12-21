@@ -2,7 +2,7 @@
 @section('title', 'Student Skill-Exchange Community')
 
 @section('content')
-  <section class="wrap hero" id="top">
+  <section class="wrap hero" id="home" data-nav-section="home">
     <div>
       <div class="tag" data-reveal="up">Made for curious students</div>
       <h1 data-reveal="up" data-reveal-delay="80">Share Your <span class="hero-accent">Skills.</span><br>Learn Something New.</h1>
@@ -47,10 +47,12 @@
     </div>
   </section>
 
-  <section class="wrap quick-search" id="explore">
+  @include('explore.skills')
+
+  <section class="wrap quick-search" id="quick-search" data-nav-section="explore">
     <span class="tag" data-reveal="up">Discover the community</span>
     <h2 data-reveal="up" data-reveal-delay="70">What would you like to learn?</h2>
-    <form class="quick-search-form" method="GET" action="{{ route('listings.browse') }}" role="search" data-no-loading data-reveal="up" data-reveal-delay="140">
+    <form class="quick-search-form" method="GET" action="{{ route('home') }}#listings" role="search" data-no-loading data-reveal="up" data-reveal-delay="140">
       <label class="sr-only" for="homeSkillSearch">Search skills and topics</label>
       <input id="homeSkillSearch" name="q" class="inp" placeholder="Try programming, design, languages..." maxlength="100">
       <button class="b by" type="submit" aria-label="Search skills"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
@@ -58,7 +60,7 @@
     @if($categories->isNotEmpty())
       <div class="tabs" aria-label="Popular categories">
         @foreach($categories as $category)
-          <a class="tab" href="{{ route('listings.browse', ['category' => $category->slug]) }}" data-reveal="up" data-reveal-delay="{{ min($loop->index * 45, 270) }}">
+          <a class="tab" href="{{ route('home', ['category' => $category->slug]) }}#listings" data-reveal="up" data-reveal-delay="{{ min($loop->index * 45, 270) }}">
             <i class="fa-solid {{ $category->icon() }}"></i> {{ $category->name }}
           </a>
         @endforeach
@@ -66,7 +68,32 @@
     @endif
   </section>
 
-  <section class="concept" id="about">
+  @include('explore.listings')
+
+  <section class="alt popular-section" id="popular-listings" data-nav-section="listings">
+    <div class="wrap">
+      <span class="tag" data-reveal="up">Popular right now</span>
+      <h2 data-reveal="up" data-reveal-delay="70">Your next Exchange begins here.</h2>
+      @if($popular->isEmpty())
+        <x-empty icon="fa-seedling" title="No listings yet">Be the first to share a skill with the community.</x-empty>
+      @else
+        <div class="grid">
+          @foreach($popular as $listing)
+            <x-listing-card :listing="$listing" :show-review="true" data-reveal="up" data-reveal-delay="{{ min($loop->index * 70, 280) }}" />
+          @endforeach
+        </div>
+      @endif
+      <div style="text-align:center">
+        <a class="b lg" href="{{ route('home') }}#listings" data-reveal="up">Explore all listings</a>
+      </div>
+    </div>
+  </section>
+
+  @include('pages.how')
+
+  @include('pages.about')
+
+  <section class="concept" id="community" data-nav-section="about">
     <div data-reveal="left">
       <span class="tag">A little give. A lot of growth.</span>
       <h2>I teach what I know,<br>and I learn what I need.</h2>
@@ -84,13 +111,7 @@
     </div>
   </section>
 
-  <section class="wrap" id="how-it-works">
-    <span class="tag" data-reveal="up">How It Works</span>
-    <h2 data-reveal="up" data-reveal-delay="70">Three simple steps. A two-way win.</h2>
-    @include('pages._steps')
-  </section>
-
-  <section class="alt ai-promo">
+  <section class="alt ai-promo" id="ai-learning" data-nav-section="about">
     <div class="wrap">
       <span class="tag" data-reveal="up">Learn with AI</span>
       <h2 data-reveal="up" data-reveal-delay="70">A learning partner for your next step.</h2>
@@ -98,25 +119,6 @@
       <div class="row" style="margin-top:20px" data-reveal="up" data-reveal-delay="210">
         <a class="b by lg" href="{{ auth()->check() ? route('roadmaps.index') : route('register') }}">Create a roadmap <i class="fa-solid fa-arrow-right"></i></a>
         <a class="b lg" href="{{ route('assistant') }}">Open AI Assistant</a>
-      </div>
-    </div>
-  </section>
-
-  <section class="alt popular-section" id="listings">
-    <div class="wrap">
-      <span class="tag" data-reveal="up">Popular right now</span>
-      <h2 data-reveal="up" data-reveal-delay="70">Your next skill starts with a peer.</h2>
-      @if($popular->isEmpty())
-        <x-empty icon="fa-seedling" title="No listings yet">Be the first to share a skill with the community.</x-empty>
-      @else
-        <div class="grid">
-          @foreach($popular as $listing)
-            <x-listing-card :listing="$listing" data-reveal="up" data-reveal-delay="{{ min($loop->index * 70, 280) }}" />
-          @endforeach
-        </div>
-      @endif
-      <div style="text-align:center">
-        <a class="b lg" href="{{ route('listings.browse') }}" data-reveal="up">Explore all listings</a>
       </div>
     </div>
   </section>

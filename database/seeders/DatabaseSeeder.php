@@ -13,6 +13,7 @@ class DatabaseSeeder extends Seeder
             CatalogSeeder::class, // categories + skills
             UserSeeder::class,    // admin + students, their skills and availability
             DemoActivitySeeder::class, // listings, exchanges, sessions, messages, reviews, notifications…
+            ExchangePagesSeeder::class,
         ]);
     }
 }

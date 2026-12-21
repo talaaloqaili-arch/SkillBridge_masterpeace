@@ -582,6 +582,52 @@ nav a.on::after {
 .inp.is-invalid:focus { outline-color: var(--bad); }
 textarea.inp { resize: vertical; min-height: 96px; line-height: 1.5; }
 select.inp { cursor: pointer; }
+.sb-skill-picker { position: relative; }
+.sb-skill-picker__suggestions {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 5px);
+  right: 0;
+  left: 0;
+  max-height: min(260px, 40vh);
+  overflow-y: auto;
+  padding: 5px;
+  border: 1px solid var(--bd);
+  border-radius: 12px;
+  background: var(--bg);
+  box-shadow: var(--shadow);
+}
+.sb-skill-picker__suggestions[hidden],
+.sb-skill-picker__empty[hidden] { display: none !important; }
+.sb-skill-picker__option {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--tx);
+  text-align: left;
+  cursor: pointer;
+}
+.sb-skill-picker__option:hover,
+.sb-skill-picker__option.is-active { background: var(--alt); }
+.sb-skill-picker__option > small { color: var(--mu); white-space: nowrap; }
+.sb-skill-picker__empty { margin: 0; padding: 10px 12px; color: var(--mu); font-size: 12px; }
+.sb-skill-picker__empty:not([hidden]) {
+  position: absolute;
+  z-index: 21;
+  top: calc(100% + 5px);
+  right: 0;
+  left: 0;
+  border: 1px solid var(--bd);
+  border-radius: 12px;
+  background: var(--bg);
+  box-shadow: var(--shadow);
+}
 .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .form-grid .full { grid-column: 1 / -1; }
 .form-actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; margin-top: 6px; }
@@ -1563,6 +1609,7 @@ h4 {
   object-fit: contain;
   object-position: center bottom;
   border-radius: 0;
+  animation: sb-hero-image-float 5.5s ease-in-out infinite;
 }
 
 .hero .hv figcaption {
@@ -1803,6 +1850,41 @@ h4 {
 
 .card .desc {
   line-height: 1.55;
+}
+
+.listing-card-review {
+  padding: 11px 12px;
+  background: var(--bg);
+  border: 1px solid var(--bd);
+  border-radius: 12px;
+}
+
+.listing-card-review__rating {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--mu);
+}
+
+.listing-card-review__comment {
+  margin: 7px 0 0;
+  color: var(--tx);
+  font-size: 12px;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.listing-card-review__reviewer,
+.listing-card-review__empty {
+  display: block;
+  margin-top: 5px;
+  color: var(--mu);
+  font-size: 11px;
 }
 
 .cf {
@@ -2531,21 +2613,6 @@ header .logo-copy .accent-yellow,
     padding-block: 4px;
   }
 
-  body.registration-page .auth-wrap.auth-split {
-    grid-template-columns: minmax(0, 1fr);
-    min-height: calc(100vh - 56px);
-    margin: 0 auto;
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-    box-shadow: none;
-  }
-
-  body.registration-page .auth-visual {
-    display: none;
-  }
-
   body.registration-page .auth-split .register-card {
     padding: 12px;
   }
@@ -2685,9 +2752,48 @@ html.js [data-reveal]:focus-within { transition: none; }
 
 .hero.wrap > * { position: relative; z-index: 1; }
 
+body.landing-page [data-nav-section] {
+  scroll-margin-top: calc(96px + env(safe-area-inset-top, 0px));
+}
+
+body.landing-page #app > section[data-nav-section] {
+  position: relative;
+}
+
+body.landing-page #app > section[data-nav-section] + section[data-nav-section]::before {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: clamp(24px, 5vw, 72px);
+  left: clamp(24px, 5vw, 72px);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--bd) 18%, var(--bd) 82%, transparent);
+  content: "";
+  pointer-events: none;
+}
+
+body.landing-page #app > section[data-nav-section] + section[data-nav-section]::after {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 50%;
+  width: 56px;
+  height: 3px;
+  border-radius: 0 0 999px 999px;
+  background: var(--y);
+  content: "";
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
 @keyframes sb-hero-glow {
   from { opacity: .48; transform: translate3d(0, 0, 0) scale(.96); }
   to { opacity: .82; transform: translate3d(-16px, 12px, 0) scale(1.04); }
+}
+
+@keyframes sb-hero-image-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-9px); }
 }
 
 .hero .hv {
@@ -2779,6 +2885,7 @@ nav a:hover { transform: translateY(-1px); }
   }
 
   .hero.wrap::before { animation: none; }
+  .hero .hv img { animation: none; }
   .hero .hv,
   .hero-benefit-icon,
   .b i.fa-arrow-right,
@@ -2942,11 +3049,12 @@ body.registration-page .auth-visual {
 @media (max-width: 900px) {
   body.registration-page .registration-wrap {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(240px, 1fr);
+    grid-template-rows: auto auto;
+    min-height: 0;
   }
 
   body.registration-page .auth-visual {
-    min-height: 240px;
+    min-height: clamp(240px, 54vw, 360px);
   }
 }
 
@@ -2970,11 +3078,11 @@ body.registration-page .auth-visual {
 
 @media (max-width: 600px) {
   body.registration-page .registration-wrap {
-    min-height: calc(100vh - 60px);
+    min-height: 0;
   }
 }
 
-@media (max-height: 700px) and (min-width: 601px) {
+@media (max-height: 700px) and (min-width: 761px) {
   body.registration-page .registration-wrap {
     min-height: calc(100vh - 56px);
   }
@@ -2983,266 +3091,6 @@ body.registration-page .auth-visual {
 @media (min-width: 761px) and (max-width: 900px) and (max-height: 700px) {
   body.registration-page .registration-wrap {
     height: calc(100vh - 56px);
-  }
-}
-
-/* From Uiverse.io by zeeshan_2112 - https://uiverse.io/zeeshan_2112/shy-rattlesnake-3
-   MIT License, Copyright (c) zeeshan_2112 (zeeshan khan) */
-#skillManager .cols-wide {
-  perspective: 1000px;
-}
-
-#skillManager .sb-skill-ticket {
-  --sb-ticket-bg: #001830;
-  --sb-ticket-bg-light: #0b2b49;
-  --sb-ticket-accent: var(--y);
-  --sb-ticket-accent-glow: color-mix(in srgb, var(--y) 45%, transparent);
-  --sb-ticket-text: #f8fafc;
-  --sb-ticket-muted: #b4c3d3;
-  position: relative;
-  display: block;
-  min-width: 0;
-  padding: 0;
-  overflow: hidden;
-  color: var(--sb-ticket-text);
-  border: 1px solid rgba(255, 255, 255, .09);
-  border-radius: 16px;
-  background: transparent;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, .35), 0 0 0 1px rgba(255, 255, 255, .05);
-  transform-style: preserve-3d;
-  transition:
-    transform .6s cubic-bezier(.23, 1, .32, 1),
-    box-shadow .6s ease;
-}
-
-#skillManager .sb-skill-ticket:hover {
-  transform: rotateX(2deg) rotateY(-3deg) scale(1.008);
-  box-shadow:
-    12px 16px 36px rgba(0, 0, 0, .34),
-    0 0 0 1px rgba(255, 255, 255, .1),
-    -5px -5px 20px var(--sb-ticket-accent-glow);
-}
-
-#skillManager .sb-skill-ticket::before {
-  content: none;
-}
-
-#skillManager .sb-skill-ticket::after {
-  content: "";
-  position: absolute;
-  z-index: 10;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  background: linear-gradient(
-    115deg,
-    transparent 0%,
-    transparent 40%,
-    rgba(255, 255, 255, .1) 45%,
-    rgba(255, 255, 255, .28) 50%,
-    rgba(255, 255, 255, .1) 55%,
-    transparent 60%,
-    transparent 100%
-  );
-  background-size: 250% 250%;
-  background-position: 100% 100%;
-  mix-blend-mode: overlay;
-  transition: background-position .6s cubic-bezier(.23, 1, .32, 1);
-}
-
-#skillManager .sb-skill-ticket:hover::after {
-  background-position: 0 0;
-}
-
-#skillManager .sb-skill-ticket__main {
-  position: relative;
-  z-index: 0;
-  padding: 20px;
-  overflow: hidden;
-  background:
-    radial-gradient(circle at bottom left, transparent 1em, var(--sb-ticket-bg) 1.05em),
-    radial-gradient(circle at bottom right, transparent 1em, var(--sb-ticket-bg) 1.05em);
-  background-size: 51% 100%;
-  background-position: bottom left, bottom right;
-  background-repeat: no-repeat;
-}
-
-#skillManager .sb-skill-ticket__main::before {
-  content: "";
-  position: absolute;
-  z-index: 0;
-  inset: 0;
-  pointer-events: none;
-  background-image:
-    linear-gradient(rgba(229, 176, 0, .13) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(229, 176, 0, .13) 1px, transparent 1px);
-  background-size: 20px 20px;
-  opacity: .6;
-  transform: perspective(500px) rotateX(20deg) scale(1.5);
-  animation: sb-skill-ticket-grid-scroll 20s linear infinite;
-}
-
-#skillManager .sb-skill-ticket__main > * {
-  position: relative;
-  z-index: 1;
-}
-
-#skillManager .sb-skill-ticket__head h3 {
-  color: var(--sb-ticket-text);
-}
-
-#skillManager .sb-skill-ticket__head h3 i {
-  color: var(--sb-ticket-accent);
-  filter: drop-shadow(0 0 3px var(--sb-ticket-accent-glow));
-  animation: sb-skill-ticket-logo-pulse 3s ease-in-out infinite alternate;
-}
-
-#skillManager .sb-skill-ticket__head > .small {
-  padding: 5px 9px;
-  border: 1px solid rgba(229, 176, 0, .55);
-  border-radius: 999px;
-  color: var(--sb-ticket-accent);
-  background: rgba(229, 176, 0, .1);
-  font-weight: 700;
-}
-
-#skillManager .sb-skill-ticket__main .field > label {
-  color: var(--sb-ticket-text);
-}
-
-#skillManager .sb-skill-ticket__perforation {
-  display: flex;
-  height: 12px;
-  align-items: center;
-  margin: 18px -20px -20px;
-}
-
-#skillManager .sb-skill-ticket__perforation span {
-  width: 100%;
-  margin: 0 24px;
-  border-top: 2px dashed rgba(255, 255, 255, .28);
-}
-
-#skillManager .sb-skill-ticket__stub {
-  position: relative;
-  display: flex;
-  min-height: 76px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 15px 20px;
-  background:
-    radial-gradient(circle at top left, transparent 1em, var(--sb-ticket-bg-light) 1.05em),
-    radial-gradient(circle at top right, transparent 1em, var(--sb-ticket-bg-light) 1.05em);
-  background-size: 51% 100%;
-  background-position: top left, top right;
-  background-repeat: no-repeat;
-  transition: transform .2s ease, opacity .2s ease;
-}
-
-#skillManager .sb-skill-ticket__barcode {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 5px;
-}
-
-#skillManager .sb-skill-ticket__bars {
-  display: block;
-  width: 100px;
-  max-width: 100%;
-  height: 26px;
-  background: repeating-linear-gradient(
-    90deg,
-    #fff 0,
-    #fff 2px,
-    transparent 2px,
-    transparent 4px,
-    #fff 4px,
-    #fff 5px,
-    transparent 5px,
-    transparent 8px,
-    #fff 8px,
-    #fff 12px,
-    transparent 12px,
-    transparent 15px
-  );
-  opacity: .82;
-}
-
-#skillManager .sb-skill-ticket__serial {
-  color: var(--sb-ticket-muted);
-  font-family: monospace;
-  font-size: 10px;
-  letter-spacing: .12em;
-  overflow-wrap: anywhere;
-}
-
-#skillManager .sb-skill-ticket__admit {
-  flex: none;
-  text-align: right;
-}
-
-#skillManager .sb-skill-ticket__admit span {
-  display: block;
-  color: var(--sb-ticket-muted);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: .12em;
-}
-
-#skillManager .sb-skill-ticket__admit strong {
-  display: block;
-  color: var(--sb-ticket-accent);
-  font-size: 26px;
-  font-weight: 900;
-  line-height: 1;
-  text-shadow: 0 0 12px var(--sb-ticket-accent-glow);
-}
-
-#skillManager .sb-skill-ticket:active {
-  transform: rotateX(8deg) rotateY(-3deg) scale(.99);
-}
-
-#skillManager .sb-skill-ticket:active .sb-skill-ticket__stub {
-  transform: translateY(3px) rotateZ(1deg);
-  opacity: .88;
-}
-
-@keyframes sb-skill-ticket-grid-scroll {
-  from { background-position: 0 0, 0 0; }
-  to { background-position: 0 40px, 0 40px; }
-}
-
-@keyframes sb-skill-ticket-logo-pulse {
-  from { filter: drop-shadow(0 0 2px var(--sb-ticket-accent)); }
-  to { filter: drop-shadow(0 0 10px var(--sb-ticket-accent)) brightness(1.2); }
-}
-
-@media (max-width: 600px) {
-  #skillManager .sb-skill-ticket__main {
-    padding: 16px;
-  }
-
-  #skillManager .sb-skill-ticket__perforation {
-    margin: 16px -16px -16px;
-  }
-
-  #skillManager .sb-skill-ticket__stub {
-    padding: 13px 16px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  #skillManager .sb-skill-ticket,
-  #skillManager .sb-skill-ticket::after,
-  #skillManager .sb-skill-ticket__stub {
-    transition: none;
-  }
-
-  #skillManager .sb-skill-ticket__main::before,
-  #skillManager .sb-skill-ticket__head h3 i {
-    animation: none;
   }
 }
 

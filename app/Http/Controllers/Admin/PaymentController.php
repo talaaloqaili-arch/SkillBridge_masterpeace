@@ -8,6 +8,7 @@ use App\Models\Exchange;
 use App\Models\Payment;
 use App\Notifications\PaymentStatusChanged;
 use App\Services\StripePaymentService;
+use App\Support\CurrencyAmount;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -43,13 +44,22 @@ class PaymentController extends Controller
             ->paginate(15)
             ->withQueryString();
 
+        $refundedAmounts = Payment::query()
+            ->where('refund_status', Payment::REFUND_SUCCEEDED)
+            ->selectRaw('currency, SUM(amount) as total')
+            ->groupBy('currency')
+            ->get()
+            ->map(fn ($row) => CurrencyAmount::format((string) $row->total, $row->currency).' '.strtoupper($row->currency));
+
         $stats = [
             'total' => Payment::count(),
             'paid' => Payment::whereIn('status', [Payment::PAID, Payment::COMPLETED])->count(),
             'pending_review' => Payment::where('admin_review_status', Payment::ADMIN_PENDING)->count(),
             'approved' => Payment::where('admin_review_status', Payment::ADMIN_APPROVED)->count(),
             'rejected' => Payment::where('admin_review_status', Payment::ADMIN_REJECTED)->count(),
-            'refunded_amount' => Payment::where('refund_status', Payment::REFUND_SUCCEEDED)->sum('amount'),
+            'refunded_amount' => $refundedAmounts->isEmpty()
+                ? CurrencyAmount::format('0', (string) config('services.stripe.currency', 'usd')).' '.strtoupper((string) config('services.stripe.currency', 'usd'))
+                : $refundedAmounts->implode(' / '),
         ];
 
         return view('admin.payments.index', compact('payments', 'filters', 'stats'));

@@ -7,7 +7,7 @@
     @isset($withSidebar)
       <button class="b sm side-toggle" type="button" data-side-toggle aria-label="Open dashboard menu"><i class="fa-solid fa-bars-staggered"></i></button>
     @endisset
-    <a class="logo" href="{{ route('home') }}">
+    <a class="logo" href="{{ route('home') }}#home">
       <span class="logo-mark" aria-hidden="true">
         <img class="logo-image" src="{{ asset('images/logo-footer.png') }}" alt="">
       </span>
@@ -22,13 +22,14 @@
       <i class="fa-solid fa-house" aria-hidden="true"></i><span>Home</span>
     </a>
   @endif
-  <nav id="nav" aria-label="Main">
+  @php($isLandingPage = request()->routeIs('home'))
+  <nav id="nav" aria-label="Main" @if($isLandingPage) data-landing-nav @endif>
     <ul>
-      <li><a href="{{ route('home') }}" @class(['on' => request()->routeIs('home')]) @if(request()->routeIs('home')) aria-current="page" @endif>Home</a></li>
-      <li><a href="{{ route('explore.skills') }}" @class(['on' => request()->routeIs('explore.skills')]) @if(request()->routeIs('explore.skills')) aria-current="page" @endif>Explore Skills</a></li>
-      <li><a href="{{ route('listings.browse') }}" @class(['on' => request()->routeIs('listings.browse', 'listings.show')]) @if(request()->routeIs('listings.browse', 'listings.show')) aria-current="page" @endif>Browse Listings</a></li>
-      <li><a href="{{ route('how') }}" @class(['on' => request()->routeIs('how')]) @if(request()->routeIs('how')) aria-current="page" @endif>How It Works</a></li>
-      <li><a href="{{ route('about') }}" @class(['on' => request()->routeIs('about')]) @if(request()->routeIs('about')) aria-current="page" @endif>About Us</a></li>
+      <li><a href="{{ $isLandingPage ? '#home' : route('home').'#home' }}" data-nav-section-link="home" @class(['on' => $isLandingPage]) @if($isLandingPage) aria-current="location" @endif>Home</a></li>
+      <li><a href="{{ $isLandingPage ? '#explore' : route('home').'#explore' }}" data-nav-section-link="explore">Explore Skills</a></li>
+      <li><a href="{{ $isLandingPage ? '#listings' : route('home').'#listings' }}" data-nav-section-link="listings">Browse Listings</a></li>
+      <li><a href="{{ $isLandingPage ? '#how-it-works' : route('home').'#how-it-works' }}" data-nav-section-link="how-it-works">How It Works</a></li>
+      <li><a href="{{ $isLandingPage ? '#about' : route('home').'#about' }}" data-nav-section-link="about">About Us</a></li>
       @auth
         <li class="nav-auth"><a href="{{ $me->isAdmin() ? route('admin.dashboard') : route('dashboard') }}">My dashboard</a></li>
       @else
@@ -61,5 +62,5 @@
       </form>
     @endauth
   </div>
-  <button id="mm" type="button" aria-label="Menu" aria-controls="nav"><i class="fa-solid fa-bars"></i></button>
+  <button id="mm" type="button" aria-label="Menu" aria-controls="nav" aria-expanded="false"><i class="fa-solid fa-bars"></i></button>
 </header>

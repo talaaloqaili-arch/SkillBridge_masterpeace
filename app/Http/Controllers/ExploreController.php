@@ -78,7 +78,7 @@ class ExploreController extends Controller
 
         return view('explore.show', [
             'listing' => $listing,
-            'mySkills' => $user ? $user->knownSkills()->orderBy('name')->get() : collect(),
+            'mySkills' => $user ? $user->knownSkills()->with('category')->orderBy('name')->get() : collect(),
             'openExchange' => $user ? $listing->exchanges()->where('requester_id', $user->id)
                 ->whereIn('status', ['pending', 'active'])->first() : null,
         ]);

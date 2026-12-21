@@ -10,23 +10,20 @@ class AboutPageTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_about_page_renders_its_content_and_shared_blade_layout(): void
+    public function test_about_route_redirects_to_its_landing_section(): void
     {
         $this->get('/about')
+            ->assertRedirect(route('home').'#about');
+    }
+
+    public function test_about_content_and_callout_render_on_the_landing_page(): void
+    {
+        $this->actingAs(User::factory()->create())->get('/')
             ->assertOk()
-            ->assertViewIs('pages.about')
-            ->assertSee('<title>About Us · SkillBridge</title>', false)
             ->assertSee('Good things grow when we share.')
             ->assertSee('A community, not a classroom.')
             ->assertSee('What you can do here')
-            ->assertSee('Join SkillBridge');
-    }
-
-    public function test_about_callout_links_signed_in_visitors_to_listings(): void
-    {
-        $this->actingAs(User::factory()->create())->get('/about')
-            ->assertOk()
             ->assertSee('Browse skills')
-            ->assertSee(route('listings.browse'), false);
+            ->assertSee(route('home').'#listings', false);
     }
 }

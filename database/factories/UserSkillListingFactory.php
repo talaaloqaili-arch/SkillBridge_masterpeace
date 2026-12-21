@@ -17,8 +17,12 @@ class UserSkillListingFactory extends Factory
             'user_id' => User::factory(),
             'skill_id' => Skill::factory(),
             'proficiency_level' => 'intermediate',
-            'title' => fake()->sentence(5),
-            'description' => fake()->paragraph(3),
+            'title' => fn (array $attributes) => ($attributes['listing_type'] ?? UserSkillListing::TYPE_OFFER) === UserSkillListing::TYPE_REQUEST
+                ? 'Looking to learn '.Skill::findOrFail($attributes['skill_id'])->name
+                : 'I can teach '.Skill::findOrFail($attributes['skill_id'])->name,
+            'description' => fn (array $attributes) => ($attributes['listing_type'] ?? UserSkillListing::TYPE_OFFER) === UserSkillListing::TYPE_REQUEST
+                ? 'Looking for a fellow student to practise this skill through a friendly exchange.'
+                : 'Learn through practical examples, shared projects and supportive peer feedback.',
             'listing_type' => UserSkillListing::TYPE_OFFER,
             'status' => UserSkillListing::STATUS_ACTIVE,
             'day_of_week' => fake()->numberBetween(0, 6),
@@ -28,12 +32,25 @@ class UserSkillListingFactory extends Factory
         ];
     }
 
+    public function offering(): static
+    {
+        return $this->state(fn () => [
+            'listing_type' => UserSkillListing::TYPE_OFFER,
+            'proficiency_level' => fake()->randomElement(UserSkillListing::KNOWN_LEVELS),
+        ]);
+    }
+
     public function request(): static
     {
         return $this->state(fn () => [
             'listing_type' => UserSkillListing::TYPE_REQUEST,
             'proficiency_level' => UserSkillListing::LEARNING,
         ]);
+    }
+
+    public function active(): static
+    {
+        return $this->state(fn () => ['status' => UserSkillListing::STATUS_ACTIVE]);
     }
 
     public function inactive(): static

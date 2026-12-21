@@ -93,6 +93,40 @@
     });
   }
 
+  function initLandingNavigation() {
+    const nav = $('#nav[data-landing-nav]');
+    if (!nav) return;
+
+    const links = $$('[data-nav-section-link]', nav);
+    const sections = $$('[data-nav-section]');
+    if (!links.length || !sections.length) return;
+
+    const setActive = (sectionName) => {
+      links.forEach((link) => {
+        const active = link.dataset.navSectionLink === sectionName;
+        link.classList.toggle('on', active);
+        if (active) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      });
+    };
+
+    const hashTarget = sections.find((section) => section.id === window.location.hash.slice(1));
+    setActive(hashTarget?.dataset.navSection || 'home');
+
+    if (!('IntersectionObserver' in window)) return;
+
+    const observer = new IntersectionObserver((entries) => {
+      const visibleSections = entries
+        .filter((entry) => entry.isIntersecting)
+        .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+      if (visibleSections.length) {
+        setActive(visibleSections[0].target.dataset.navSection);
+      }
+    }, { rootMargin: '-96px 0px -60% 0px', threshold: 0 });
+
+    sections.forEach((section) => observer.observe(section));
+  }
+
   /* ---------- Confirmation dialog (replaces window.confirm) ---------- */
   function confirmDialog({ title, message, confirmLabel, danger }) {
     const dialog = $('#dlg');
@@ -199,8 +233,16 @@
   document.addEventListener('click', (event) => {
     const t = event.target;
     if (t.closest('[data-theme-toggle]')) { toggleTheme(); return; }
-    if (t.closest('#mm')) { $('#nav')?.classList.toggle('o'); return; }
-    if (t.closest('#nav a[href^="#"]')) $('#nav')?.classList.remove('o');
+    const menuToggle = t.closest('#mm');
+    if (menuToggle) {
+      const open = $('#nav')?.classList.toggle('o') || false;
+      menuToggle.setAttribute('aria-expanded', String(open));
+      return;
+    }
+    if (t.closest('#nav a')) {
+      $('#nav')?.classList.remove('o');
+      $('#mm')?.setAttribute('aria-expanded', 'false');
+    }
 
     if (t.closest('[data-side-toggle]')) {
       const side = $('.side');
@@ -242,6 +284,7 @@
   function init() {
     paintThemeButtons();
     initScrollMotion();
+    initLandingNavigation();
 
     // Auto-dismiss success flashes.
     $$('.flash-success[data-autohide]').forEach((f) => setTimeout(() => f.remove(), 6000));

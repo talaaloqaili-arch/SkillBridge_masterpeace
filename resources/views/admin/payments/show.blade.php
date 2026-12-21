@@ -15,7 +15,7 @@
           <dt>Payment ID</dt><dd>#{{ $payment->id }}</dd>
           <dt>Stripe Checkout Session</dt><dd class="break">{{ $payment->stripe_checkout_session_id ?? '—' }}</dd>
           <dt>Stripe Payment Intent</dt><dd class="break">{{ $payment->stripe_payment_intent_id ?? '—' }}</dd>
-          <dt>Amount</dt><dd>{{ number_format($payment->amount, $payment->currency === 'JOD' ? 3 : 2) }} {{ $payment->currency }}</dd>
+          <dt>Amount</dt><dd>{{ \App\Support\CurrencyAmount::format($payment->amount, $payment->currency) }} {{ $payment->currency }}</dd>
           <dt>Payment date</dt><dd>{{ $payment->paid_at?->format('M j, Y H:i') ?? 'Awaiting webhook verification' }}</dd>
           <dt>Payment status</dt><dd><x-badge :status="$payment->status" /></dd>
           <dt>Admin review</dt><dd><x-badge :status="$payment->admin_review_status" /></dd>

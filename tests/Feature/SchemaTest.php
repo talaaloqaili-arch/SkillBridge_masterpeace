@@ -8,14 +8,18 @@ use App\Models\Exchange;
 use App\Models\Notification;
 use App\Models\Payment;
 use App\Models\Review;
+use App\Models\Setting;
 use App\Models\Skill;
 use App\Models\SkillListing;
 use App\Models\User;
 use App\Models\UserSkillListing;
 use App\Notifications\ExchangeRequested;
+use Database\Seeders\SettingsSeeder;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -41,7 +45,6 @@ class SchemaTest extends TestCase
             'notifications' => ['id', 'user_id', 'type', 'data', 'read_at', 'created_at', 'updated_at'],
             'payments' => ['id', 'payer_id', 'receiver_id', 'exchange_id', 'exchange_session_id', 'amount', 'currency', 'payment_method', 'payment_provider', 'transaction_id', 'stripe_checkout_session_id', 'stripe_payment_intent_id', 'stripe_refund_id', 'status', 'admin_review_status', 'refund_status', 'admin_id', 'paid_at', 'approved_at', 'rejected_at', 'refunded_at', 'rejection_reason', 'description', 'metadata', 'created_at', 'updated_at'],
             'stripe_webhook_events' => ['id', 'event_id', 'event_type', 'processed_at', 'created_at', 'updated_at'],
-            'platform_settings' => ['id', 'site_name', 'tagline', 'contact_email', 'allow_registration', 'max_active_listings', 'announcement', 'created_at', 'updated_at'],
             'settings' => ['id', 'key', 'value', 'created_at', 'updated_at'],
         ];
 
@@ -50,9 +53,56 @@ class SchemaTest extends TestCase
             $this->assertEqualsCanonicalizing($columns, Schema::getColumnListing($table), "Columns differ for $table");
         }
 
-        foreach (['user_skills', 'user_availabilities', 'skill_listings', 'credit_requests', 'credit_transactions'] as $legacyTable) {
+        foreach (['user_skills', 'user_availabilities', 'skill_listings', 'credit_requests', 'credit_transactions', 'platform_settings'] as $legacyTable) {
             $this->assertFalse(Schema::hasTable($legacyTable), "Unexpected legacy table $legacyTable");
         }
+
+        $this->assertSame('SkillBridge', Setting::query()->where('key', 'site_name')->value('value'));
+        $this->assertSame(10, Setting::query()->where('key', 'max_active_listings')->value('value'));
+    }
+
+    public function test_legacy_platform_settings_are_moved_without_overwriting_current_values(): void
+    {
+        Schema::create('platform_settings', function (Blueprint $table) {
+            $table->id();
+            $table->string('site_name', 60);
+            $table->string('tagline', 150);
+            $table->string('contact_email');
+            $table->boolean('allow_registration')->default(true);
+            $table->unsignedSmallInteger('max_active_listings')->default(10);
+            $table->string('announcement', 300)->default('');
+            $table->timestamps();
+        });
+
+        DB::table('platform_settings')->insert([
+            'site_name' => 'Legacy name',
+            'tagline' => 'Legacy tagline',
+            'contact_email' => 'legacy@example.test',
+            'allow_registration' => false,
+            'max_active_listings' => 7,
+            'announcement' => 'Legacy announcement',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        Setting::query()->updateOrCreate(['key' => 'site_name'], ['value' => 'Current name']);
+        Setting::query()->whereIn('key', ['tagline', 'allow_registration', 'max_active_listings'])->delete();
+
+        $migration = require database_path('migrations/2026_12_21_000001_remove_legacy_platform_settings_table.php');
+        $migration->up();
+        app(SettingsSeeder::class)->run();
+
+        $this->assertFalse(Schema::hasTable('platform_settings'));
+        $this->assertSame('Current name', Setting::query()->where('key', 'site_name')->value('value'));
+        $this->assertSame('Legacy tagline', Setting::query()->where('key', 'tagline')->value('value'));
+        $this->assertFalse(Setting::query()->where('key', 'allow_registration')->firstOrFail()->value);
+        $this->assertSame(7, Setting::query()->where('key', 'max_active_listings')->firstOrFail()->value);
+
+        $migration->down();
+
+        $this->assertDatabaseHas('platform_settings', [
+            'site_name' => 'Current name',
+            'tagline' => 'Legacy tagline',
+        ]);
     }
 
     public function test_relationships_resolve(): void

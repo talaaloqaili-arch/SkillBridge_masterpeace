@@ -10,7 +10,7 @@
     <x-stat icon="fa-clock" label="Pending Review" :value="$stats['pending_review']" />
     <x-stat icon="fa-thumbs-up" label="Approved" :value="$stats['approved']" />
     <x-stat icon="fa-ban" label="Rejected" :value="$stats['rejected']" />
-    <x-stat icon="fa-money-bill-transfer" label="Refunded" :value="number_format($stats['refunded_amount'], config('services.stripe.currency') === 'jod' ? 3 : 2).' '.strtoupper(config('services.stripe.currency'))" />
+    <x-stat icon="fa-money-bill-transfer" label="Refunded" :value="$stats['refunded_amount']" />
   </div>
 
   <form class="toolbar" method="GET" action="{{ route('admin.payments.index') }}" role="search">
@@ -42,7 +42,7 @@
             <td>#{{ $payment->id }}</td>
             <td>{{ $payment->payer->name }}</td>
             <td>{{ $payment->receiver->name }}</td>
-            <td>{{ number_format($payment->amount, $payment->currency === 'JOD' ? 3 : 2) }} {{ $payment->currency }}</td>
+            <td>{{ \App\Support\CurrencyAmount::format($payment->amount, $payment->currency) }} {{ $payment->currency }}</td>
             <td>{{ $payment->paid_at?->format('M j, Y H:i') ?? $payment->created_at->format('M j, Y') }}</td>
             <td><x-badge :status="$payment->status" /></td>
             <td><x-badge :status="$payment->admin_review_status" /></td>
