@@ -6,6 +6,7 @@
   </head>
   <body>
     @php($unreadNotificationsCount = auth()->user()->unreadNotifications()->count())
+    <a class="skip-link" href="#app">Skip to main content</a>
     @include('partials.header', ['withSidebar' => true, 'unreadNotificationsCount' => $unreadNotificationsCount])
 
     <div class="shell">
@@ -15,7 +16,7 @@
         @include('partials.sidebar-student', ['unreadNotificationsCount' => $unreadNotificationsCount])
       @endif
 
-      <main class="content" id="app">
+      <main class="content" id="app" tabindex="-1">
         <div class="page-head">
           <div>
             @hasSection('eyebrow')<span class="tag">@yield('eyebrow')</span>@endif

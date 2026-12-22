@@ -9,8 +9,11 @@ use App\Models\Review;
 use App\Models\Skill;
 use App\Models\SkillListing;
 use App\Models\User;
+use App\Models\UserSkillListing;
+use App\Mail\ContactMessage;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -30,7 +33,7 @@ class PagesRenderTest extends TestCase
     {
         $listing = SkillListing::active()->first();
 
-        foreach (['/', '/assistant', '/listings/'.$listing->id, '/login', '/register'] as $url) {
+        foreach (['/', '/assistant', '/contact', '/listings/'.$listing->id, '/login', '/register'] as $url) {
             $this->get($url)->assertOk();
         }
 
@@ -41,6 +44,59 @@ class PagesRenderTest extends TestCase
             ->assertRedirect(route('home').'?type=offer&category=programming#listings');
         $this->get('/listings?skill=figma')->assertRedirect(route('home').'?skill=figma#listings');
         $this->get('/')->assertSee($listing->title);
+    }
+
+    public function test_contact_page_uses_the_configured_email_and_links_to_the_faq(): void
+    {
+        $contactEmail = app(\App\Services\PlatformSettings::class)->get('contact_email');
+
+        $this->get(route('contact'))
+            ->assertOk()
+            ->assertSee('<h1 id="contact-title">Contact Us</h1>', false)
+            ->assertSee('action="'.route('contact.send').'"', false)
+            ->assertSee('name="message"', false)
+            ->assertSee('href="mailto:'.$contactEmail.'"', false)
+            ->assertSee('href="'.route('home').'#faq"', false)
+            ->assertSee('href="'.route('contact').'"', false);
+    }
+
+    public function test_contact_form_sends_message_to_the_configured_contact_email(): void
+    {
+        Mail::fake();
+        $contactEmail = app(\App\Services\PlatformSettings::class)->get('contact_email');
+        $payload = [
+            'name' => 'Sam Student',
+            'email' => 'sam@example.com',
+            'subject' => 'Question about exchanges',
+            'message' => 'I need help finding a learning partner.',
+        ];
+
+        $this->from(route('contact'))
+            ->post(route('contact.send'), $payload)
+            ->assertRedirect(route('contact'))
+            ->assertSessionHas('success');
+
+        Mail::assertSent(ContactMessage::class, function (ContactMessage $mail) use ($contactEmail, $payload): bool {
+            $mail->build();
+
+            return $mail->hasTo($contactEmail) && $mail->hasReplyTo($payload['email']);
+        });
+    }
+
+    public function test_contact_form_requires_valid_contact_details(): void
+    {
+        Mail::fake();
+
+        $this->from(route('contact'))
+            ->post(route('contact.send'), [
+                'name' => '',
+                'email' => 'not-an-email',
+                'message' => '',
+            ])
+            ->assertRedirect(route('contact'))
+            ->assertSessionHasErrors(['name', 'email', 'message']);
+
+        Mail::assertNotSent(ContactMessage::class);
     }
 
     public function test_public_search_buttons_use_only_the_accessible_magnifying_glass_icon(): void
@@ -58,16 +114,128 @@ class PagesRenderTest extends TestCase
             ->assertSee('<i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>', false);
     }
 
+    public function test_home_quick_search_keeps_search_and_category_filter_links(): void
+    {
+        $category = Category::query()->has('skills')->orderBy('name')->firstOrFail();
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('id="quick-search"', false)
+            ->assertSee('name="q"', false)
+            ->assertSee('data-rotating-placeholder', false)
+            ->assertSee('placeholder="Try Python programming..."', false)
+            ->assertSee('class="quick-search__pill-icon"', false)
+            ->assertSee('href="'.route('home', ['category' => $category->slug]).'#listings"', false);
+    }
+
+    public function test_homepage_omits_the_duplicate_recent_listing_carousel(): void
+    {
+        $this->get('/')
+            ->assertOk()
+            ->assertDontSee('id="popular-listings"', false)
+            ->assertSee('id="listings"', false)
+            ->assertSee('id="listingResults"', false);
+    }
+
+    public function test_landing_explore_shows_only_database_categories(): void
+    {
+        $categories = Category::query()->has('skills')->withCount('skills')->orderBy('name')->get();
+        $html = $this->get('/')
+            ->assertOk()
+            ->assertSee('<h2 data-reveal="up" data-reveal-delay="70">Explore Skills</h2>', false)
+            ->assertSee('aria-label="Skill categories"', false)
+            ->getContent();
+
+        preg_match('/<section\b(?=[^>]*\bid="explore")[^>]*>(.*?)<\/section>/s', $html, $matches);
+        $this->assertArrayHasKey(1, $matches);
+        $section = $matches[1];
+        $this->assertSame($categories->count(), substr_count($section, 'class="skill-category-card"'));
+        $this->assertStringNotContainsString('skill-tile', $section);
+        $this->assertStringNotContainsString('Python', $section);
+
+        foreach ($categories as $category) {
+            $this->assertStringContainsString(
+                route('skills.categories.show', ['categorySlug' => $category->slug]),
+                $section
+            );
+            $this->assertStringContainsString(
+                $category->skills_count.' '.\Illuminate\Support\Str::plural('skill', $category->skills_count),
+                $section
+            );
+        }
+    }
+
+    public function test_category_pages_search_skills_and_count_available_learners(): void
+    {
+        $category = Category::where('name', 'Programming')->firstOrFail();
+        $skill = Skill::factory()->create([
+            'category_id' => $category->id,
+            'name' => 'Distinctive Search Skill',
+            'description' => 'A unique phrase for category search testing.',
+        ]);
+        $learner = User::where('email', 'maya@skillbridge.test')->firstOrFail();
+        $inactiveLearner = User::where('email', 'leo@skillbridge.test')->firstOrFail();
+
+        UserSkillListing::factory()->request()->active()->create([
+            'user_id' => $learner->id,
+            'skill_id' => $skill->id,
+        ]);
+        UserSkillListing::factory()->request()->active()->create([
+            'user_id' => $learner->id,
+            'skill_id' => $skill->id,
+        ]);
+        UserSkillListing::factory()->request()->inactive()->create([
+            'user_id' => $inactiveLearner->id,
+            'skill_id' => $skill->id,
+        ]);
+
+        $categoryUrl = route('skills.categories.show', ['categorySlug' => $category->slug]);
+        $this->get($categoryUrl)
+            ->assertOk()
+            ->assertSee('<li aria-current="page">Programming</li>', false)
+            ->assertSee('Back to Categories')
+            ->assertSee('1 available learner')
+            ->assertSee(route('home', ['skill' => $skill->slug]).'#listings', false);
+
+        $this->get($categoryUrl.'?q=Distinctive')
+            ->assertOk()
+            ->assertSee('Distinctive Search Skill')
+            ->assertDontSee(route('home', ['skill' => 'python']).'#listings', false);
+
+        $this->get($categoryUrl.'?q=not-a-real-skill')
+            ->assertOk()
+            ->assertSee('No skills found')
+            ->assertSee('No skills in Programming match');
+
+        foreach (Category::has('skills')->get() as $availableCategory) {
+            $this->get(route('skills.categories.show', ['categorySlug' => $availableCategory->slug]))
+                ->assertOk()
+                ->assertSee('Back to Categories');
+        }
+
+        $this->get('/skills/categories/not-a-real-category')->assertNotFound();
+    }
+
+    public function test_skill_filtered_listings_use_a_clear_heading(): void
+    {
+        $skill = Skill::where('name', 'Python')->firstOrFail();
+
+        $this->get(route('home', ['skill' => $skill->slug]))
+            ->assertOk()
+            ->assertSee('Explore Python');
+    }
+
     public function test_searches_with_no_results_show_the_branded_empty_state(): void
     {
         $this->followingRedirects()->get('/listings?q=notexistingterm987xyz')
             ->assertOk()
             ->assertSee('No listings match your search');
 
-        $this->followingRedirects()->get('/explore?q=notexistingterm987xyz')
+        $category = Category::where('name', 'Programming')->firstOrFail();
+        $this->get(route('skills.categories.show', ['categorySlug' => $category->slug]).'?q=notexistingterm987xyz')
             ->assertOk()
             ->assertSee('No skills found')
-            ->assertSee('Nothing matches');
+            ->assertSee('No skills in Programming match');
     }
 
     public function test_missing_pages_and_records_use_the_branded_error_page(): void
@@ -146,6 +314,44 @@ class PagesRenderTest extends TestCase
         }
     }
 
+    public function test_shared_layouts_provide_a_keyboard_skip_link_to_main_content(): void
+    {
+        foreach (['/', '/login'] as $url) {
+            $this->get($url)
+                ->assertOk()
+                ->assertSee('<a class="skip-link" href="#app">Skip to main content</a>', false)
+                ->assertSee('<main id="app" tabindex="-1">', false);
+        }
+
+        $student = User::where('email', 'maya@skillbridge.test')->firstOrFail();
+        $this->actingAs($student)->get('/dashboard')
+            ->assertOk()
+            ->assertSee('<a class="skip-link" href="#app">Skip to main content</a>', false)
+            ->assertSee('<main class="content" id="app" tabindex="-1">', false)
+            ->assertSee('<nav class="side" id="dashboard-sidebar" aria-label="Dashboard navigation">', false)
+            ->assertSee('aria-controls="dashboard-sidebar" aria-expanded="false"', false);
+
+        $admin = User::where('email', 'admin@skillbridge.test')->firstOrFail();
+        $this->actingAs($admin)->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('<nav class="side" id="dashboard-sidebar" aria-label="Admin navigation">', false);
+    }
+
+    public function test_authentication_and_assistant_pages_have_one_primary_heading(): void
+    {
+        foreach ([
+            '/login' => 'Sign in',
+            '/register' => 'Create your student account',
+            '/admin/login' => 'Admin',
+            '/assistant' => 'Your learning assistant.',
+        ] as $url => $heading) {
+            $response = $this->get($url)->assertOk()->assertSee($heading);
+            preg_match_all('/<h1\b/', $response->getContent(), $matches);
+
+            $this->assertCount(1, $matches[0], $url.' should expose exactly one primary heading.');
+        }
+    }
+
     public function test_header_displays_the_custom_logo_image(): void
     {
         $this->get('/')
@@ -198,6 +404,10 @@ class PagesRenderTest extends TestCase
             ->assertSee('id="how-it-works"', false)
             ->assertSee('id="about"', false)
             ->assertSee('id="faq"', false)
+            ->assertSee('class="dark about-section"', false)
+            ->assertSee('class="concept community-section"', false)
+            ->assertSee('class="wrap ai-promo__inner"', false)
+            ->assertSee('class="row ai-promo__actions"', false)
             ->assertSee('data-landing-nav', false);
 
     }
@@ -227,11 +437,82 @@ class PagesRenderTest extends TestCase
 
         $this->get('/')
             ->assertOk()
+            ->assertSee('data-listing-carousel', false)
+            ->assertSee('data-listing-track', false)
+            ->assertSee('aria-roledescription="carousel"', false)
+            ->assertSee('class="card listing-card"', false)
             ->assertSee($listing->title)
             ->assertSee('A clear and helpful learning session.')
             ->assertSee($exchange->requester->name)
             ->assertSee($unreviewedListing->title)
             ->assertSee('No reviews yet.');
+    }
+
+    public function test_landing_listing_results_hide_page_number_navigation(): void
+    {
+        $orderedListings = SkillListing::active()
+            ->whereHas('user', fn ($query) => $query->active())
+            ->latest()
+            ->get();
+        $lastPage = (int) ceil($orderedListings->count() / 12);
+        $this->assertGreaterThan(2, $lastPage);
+
+        $this->get('/?page=1')
+            ->assertOk()
+            ->assertDontSee('class="pager pager--landing"', false);
+
+        $headers = [
+            'X-SkillBridge-Fragment' => 'listing-results',
+            'X-Requested-With' => 'XMLHttpRequest',
+        ];
+        $this->get('/?page=1', $headers)
+            ->assertOk()
+            ->assertDontSee('class="pager pager--landing"', false)
+            ->assertSee(route('listings.show', $orderedListings->first()), false)
+            ->assertDontSee(route('listings.show', $orderedListings->get(12)), false);
+
+        $this->get('/?page=2', $headers)
+            ->assertOk()
+            ->assertDontSee('class="pager pager--landing"', false)
+            ->assertSee(route('listings.show', $orderedListings->get(12)), false)
+            ->assertDontSee(route('listings.show', $orderedListings->first()), false);
+
+        $this->get('/?page='.$lastPage)
+            ->assertOk()
+            ->assertDontSee('class="pager pager--landing"', false);
+    }
+
+    public function test_listing_pagination_ajax_returns_only_the_updated_results(): void
+    {
+        $response = $this->get('/?page=2', [
+            'X-SkillBridge-Fragment' => 'listing-results',
+            'X-Requested-With' => 'XMLHttpRequest',
+        ]);
+
+        $response->assertOk()
+            ->assertHeader('X-SkillBridge-Fragment', 'listing-results')
+            ->assertSee('data-listing-carousel', false)
+            ->assertSee('data-listing-track', false)
+            ->assertSee('aria-label="Next listing results"', false)
+            ->assertSee('class="card listing-card"', false)
+            ->assertDontSee('class="pager pager--landing"', false)
+            ->assertDontSee('<!DOCTYPE html>', false);
+    }
+
+    public function test_landing_search_ajax_returns_category_and_listing_fragments(): void
+    {
+        $response = $this->get('/?q=React', [
+            'Accept' => 'application/json',
+            'X-SkillBridge-Fragment' => 'landing-search',
+            'X-Requested-With' => 'XMLHttpRequest',
+        ]);
+
+        $response->assertOk()
+            ->assertHeader('X-SkillBridge-Fragment', 'landing-search')
+            ->assertJsonStructure(['exploreHtml', 'listingResultsHtml']);
+        $this->assertStringContainsString('id="explore"', $response->json('exploreHtml'));
+        $this->assertStringContainsString('skill-category-card', $response->json('exploreHtml'));
+        $this->assertStringNotContainsString('skill-tile', $response->json('exploreHtml'));
     }
 
     public function test_landing_page_has_no_duplicate_ids(): void

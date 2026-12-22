@@ -5,7 +5,7 @@
   <section class="auth-wrap auth-split">
     <div class="auth-card">
       <span class="tag">Welcome back</span>
-      <h2>Sign in</h2>
+      <h1>Sign in</h1>
       <p class="mu mb">Continue your skill exchanges where you left off.</p>
       <div class="wants mb">
         <b><i class="fa-solid fa-coins"></i> How credits work</b>

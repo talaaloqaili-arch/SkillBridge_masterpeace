@@ -1,9 +1,10 @@
 /* SkillBridge UI behaviour: theme, navigation, confirmations, loading states.
-   All data operations happen server-side through Laravel forms. */
+   Data operations stay server-side through Laravel requests. */
 (() => {
   const THEME_KEY = 'skillswap_theme'; // same key as the original frontend
   const $ = (s, p = document) => p.querySelector(s);
   const $$ = (s, p = document) => Array.from(p.querySelectorAll(s));
+  let listingCarouselListenersInitialized = false;
 
   const store = {
     get(k) { try { return localStorage.getItem(k); } catch { return null; } },
@@ -93,6 +94,120 @@
     });
   }
 
+  function initCategoryCarousel() {
+    $$('[data-category-carousel]').forEach((carousel) => {
+      const track = $('[data-category-track]', carousel);
+      const previous = $('[data-category-step="-1"]', carousel);
+      const next = $('[data-category-step="1"]', carousel);
+      if (!track || !previous || !next) return;
+
+      const updateButtons = () => {
+        const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
+        const canScroll = maxScroll > 1;
+        previous.hidden = !canScroll;
+        next.hidden = !canScroll;
+        previous.disabled = !canScroll || track.scrollLeft <= 2;
+        next.disabled = !canScroll || track.scrollLeft >= maxScroll - 1;
+      };
+
+      const scrollByPage = (direction) => {
+        const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        track.scrollBy({
+          left: direction * Math.max(140, track.clientWidth * 0.75),
+          behavior: reducedMotion ? 'auto' : 'smooth'
+        });
+      };
+
+      previous.addEventListener('click', () => scrollByPage(-1));
+      next.addEventListener('click', () => scrollByPage(1));
+      track.addEventListener('scroll', () => requestAnimationFrame(updateButtons), { passive: true });
+      window.addEventListener('resize', updateButtons);
+      updateButtons();
+    });
+  }
+
+  function initSearchPlaceholder() {
+    const input = $('[data-rotating-placeholder]');
+    if (!(input instanceof HTMLInputElement)
+      || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+
+    const examples = [
+      'Try Python programming...',
+      'Try UI/UX Design...',
+      'Try Video Editing...',
+      'Try English conversation...'
+    ];
+    let index = 0;
+
+    window.setInterval(() => {
+      if (document.hidden || input.value || document.activeElement === input) return;
+      input.classList.add('is-placeholder-changing');
+      window.setTimeout(() => {
+        if (input.value || document.activeElement === input) {
+          input.classList.remove('is-placeholder-changing');
+          return;
+        }
+        index = (index + 1) % examples.length;
+        input.placeholder = examples[index];
+        input.classList.remove('is-placeholder-changing');
+      }, 160);
+    }, 3200);
+  }
+
+  function updateListingCarousel(carousel) {
+    const track = $('[data-listing-track]', carousel);
+    const previous = $('[data-listing-step="-1"]', carousel);
+    const next = $('[data-listing-step="1"]', carousel);
+    if (!track || !previous || !next) return;
+
+    const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
+    const canScroll = maxScroll > 1;
+    carousel.dataset.overflow = String(canScroll);
+    previous.hidden = !canScroll;
+    next.hidden = !canScroll;
+    previous.disabled = !canScroll || track.scrollLeft <= 2;
+    next.disabled = !canScroll || track.scrollLeft >= maxScroll - 2;
+  }
+
+  function initListingCarousels(root = document) {
+    if (!listingCarouselListenersInitialized) {
+      document.addEventListener('click', (event) => {
+        const button = event.target instanceof Element
+          ? event.target.closest('[data-listing-step]')
+          : null;
+        if (!(button instanceof HTMLButtonElement) || button.disabled) return;
+
+        const carousel = button.closest('[data-listing-carousel]');
+        const track = carousel && $('[data-listing-track]', carousel);
+        if (!track) return;
+
+        const direction = button.dataset.listingStep === '-1' ? -1 : 1;
+        const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        track.scrollBy({
+          left: direction * Math.max(160, track.clientWidth * 0.85),
+          behavior: reducedMotion ? 'auto' : 'smooth'
+        });
+      });
+
+      document.addEventListener('scroll', (event) => {
+        const track = event.target;
+        if (!(track instanceof HTMLElement) || !track.matches('[data-listing-track]')) return;
+        const carousel = track.closest('[data-listing-carousel]');
+        if (carousel) window.requestAnimationFrame(() => updateListingCarousel(carousel));
+      }, true);
+
+      window.addEventListener('resize', () => {
+        $$('[data-listing-carousel]').forEach(updateListingCarousel);
+      });
+      listingCarouselListenersInitialized = true;
+    }
+
+    const carousels = root instanceof Element && root.matches('[data-listing-carousel]')
+      ? [root]
+      : $$('[data-listing-carousel]', root);
+    carousels.forEach(updateListingCarousel);
+  }
+
   function initLandingNavigation() {
     const nav = $('#nav[data-landing-nav]');
     if (!nav) return;
@@ -125,6 +240,169 @@
     }, { rootMargin: '-96px 0px -60% 0px', threshold: 0 });
 
     sections.forEach((section) => observer.observe(section));
+  }
+
+  function initListingPagination() {
+    const results = $('#listingResults');
+    const section = $('#listings');
+    if (!results || !section || !window.fetch || !window.AbortController || !window.history.pushState) return;
+
+    let activeRequest = null;
+    let hasPaginationHistory = false;
+    let hasLandingSearchHistory = false;
+
+    const syncFilterControls = (url) => {
+      const params = new URL(url, window.location.href).searchParams;
+      const search = params.get('q') || '';
+      const category = params.get('category') || '';
+      const type = params.get('type') || '';
+
+      const homeSearch = $('#homeSkillSearch');
+      const listingSearch = $('#listingSearch');
+      const categorySelect = $('#listingCategory');
+      const typeSelect = $('#listingType');
+      const listingHeading = $('#listings h2');
+      if (homeSearch) homeSearch.value = search;
+      if (listingSearch) listingSearch.value = search;
+      if (categorySelect) categorySelect.value = category;
+      if (typeSelect) typeSelect.value = type;
+
+      const skill = params.get('skill') || '';
+      if (listingHeading && !skill) {
+        listingHeading.textContent = listingHeading.dataset.defaultHeading || listingHeading.textContent;
+      }
+
+      $$('#listings .tabs a').forEach((link) => {
+        const linkCategory = new URL(link.href, window.location.href).searchParams.get('category') || '';
+        link.classList.toggle('on', linkCategory === category);
+      });
+    };
+
+    const loadResults = async (url, { pushHistory = true, includeExplore = false } = {}) => {
+      activeRequest?.abort();
+      const controller = new AbortController();
+      activeRequest = controller;
+      results.setAttribute('aria-busy', 'true');
+      const fragmentType = includeExplore ? 'landing-search' : 'listing-results';
+
+      try {
+        const response = await fetch(url, {
+          headers: {
+            Accept: includeExplore ? 'application/json' : 'text/html',
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-SkillBridge-Fragment': fragmentType
+          },
+          signal: controller.signal
+        });
+
+        if (!response.ok) throw new Error(`Listing request failed with status ${response.status}.`);
+        if (response.headers.get('X-SkillBridge-Fragment') !== fragmentType) {
+          throw new Error('The server returned an unexpected listings response.');
+        }
+
+        if (activeRequest !== controller) return;
+        if (includeExplore) {
+          const fragments = await response.json();
+          if (activeRequest !== controller) return;
+          if (typeof fragments.exploreHtml !== 'string' || typeof fragments.listingResultsHtml !== 'string') {
+            throw new Error('The server returned incomplete landing search results.');
+          }
+          const currentExplore = $('#explore');
+          const parsed = new DOMParser().parseFromString(fragments.exploreHtml, 'text/html');
+          const nextExplore = parsed.querySelector('#explore');
+          if (!currentExplore || !nextExplore) {
+            throw new Error('The server returned incomplete landing search results.');
+          }
+          currentExplore.innerHTML = nextExplore.innerHTML;
+          results.innerHTML = fragments.listingResultsHtml;
+        } else {
+          const html = await response.text();
+          if (activeRequest !== controller) return;
+          results.innerHTML = html;
+        }
+
+        if (activeRequest !== controller) return;
+        initListingCarousels(results);
+        syncFilterControls(url);
+
+        if (pushHistory) {
+          const currentState = window.history.state;
+          const nextState = currentState && typeof currentState === 'object'
+            ? { ...currentState, listingPagination: true, landingSearch: includeExplore }
+            : { listingPagination: true, landingSearch: includeExplore };
+          window.history.pushState(nextState, '', url);
+          hasPaginationHistory = true;
+          hasLandingSearchHistory = includeExplore;
+        }
+
+        const behavior = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+        section.scrollIntoView({ behavior, block: 'start' });
+      } catch (error) {
+        if (error.name === 'AbortError' || activeRequest !== controller) return;
+
+        console.error('Unable to load listing results.', error);
+        let message = $('.listing-pagination-error', results);
+        if (!message) {
+          message = document.createElement('p');
+          message.className = 'flash flash-warn listing-pagination-error';
+          message.setAttribute('role', 'alert');
+          results.prepend(message);
+        }
+        message.textContent = 'Could not load listings. Please try again.';
+      } finally {
+        if (activeRequest === controller) {
+          activeRequest = null;
+          results.setAttribute('aria-busy', 'false');
+        }
+      }
+    };
+
+    document.addEventListener('click', (event) => {
+      const anchor = event.target instanceof Element
+        ? event.target.closest('.pager--landing a, #listings .tabs a, #listings .toolbar a, .category-carousel__track a')
+        : null;
+      if (!(anchor instanceof HTMLAnchorElement)
+        || event.defaultPrevented
+        || event.button !== 0
+        || event.metaKey
+        || event.ctrlKey
+        || event.shiftKey
+        || event.altKey
+        || (anchor.target && anchor.target !== '_self')
+        || anchor.hasAttribute('download')) return;
+
+      const destination = new URL(anchor.href, window.location.href);
+      if (destination.origin !== window.location.origin || destination.pathname !== window.location.pathname) return;
+
+      event.preventDefault();
+      void loadResults(destination.href, { includeExplore: anchor.matches('#explore .toolbar a') });
+    });
+
+    document.addEventListener('submit', (event) => {
+      const form = event.target;
+      if (!(form instanceof HTMLFormElement)
+        || !form.matches('.quick-search-form, #explore .toolbar, #listings .toolbar')
+        || event.defaultPrevented) return;
+
+      const destination = new URL(form.action, window.location.href);
+      const params = new URLSearchParams();
+      new FormData(form).forEach((value, key) => {
+        if (typeof value === 'string' && value !== '') params.append(key, value);
+      });
+      destination.search = params.toString();
+
+      event.preventDefault();
+      void loadResults(destination.href, { includeExplore: form.querySelector('[name="q"]') !== null });
+    });
+
+    window.addEventListener('popstate', (event) => {
+      if (!hasPaginationHistory && !event.state?.listingPagination) return;
+      hasPaginationHistory = Boolean(event.state?.listingPagination);
+      const includeExplore = hasLandingSearchHistory || Boolean(event.state?.landingSearch);
+      hasLandingSearchHistory = Boolean(event.state?.landingSearch);
+      syncFilterControls(window.location.href);
+      void loadResults(window.location.href, { pushHistory: false, includeExplore });
+    });
   }
 
   /* ---------- Confirmation dialog (replaces window.confirm) ---------- */
@@ -214,6 +492,69 @@
     delete form.dataset.confirmed;
   });
 
+  function initAjaxReportForms() {
+    document.addEventListener('submit', async (event) => {
+      const form = event.target;
+      if (!(form instanceof HTMLFormElement)
+        || !form.hasAttribute('data-ajax-report')
+        || event.defaultPrevented) return;
+
+      const status = $('[data-report-status]', form);
+      if (!(status instanceof HTMLElement)) {
+        console.error('Report form is missing its status message element.');
+        return;
+      }
+
+      event.preventDefault();
+      const submitter = event.submitter instanceof HTMLButtonElement
+        ? event.submitter
+        : $('button[type="submit"]', form);
+      if (submitter instanceof HTMLButtonElement) submitter.disabled = true;
+      status.className = 'flash';
+      status.textContent = 'Sending report...';
+      status.hidden = false;
+
+      try {
+        const response = await fetch(form.action, {
+          method: form.method,
+          body: new FormData(form),
+          headers: {
+            Accept: 'application/json',
+            'X-Requested-With': 'XMLHttpRequest'
+          }
+        });
+        let result;
+        try {
+          result = await response.json();
+        } catch {
+          throw new Error('The server returned an invalid response. Please try again.');
+        }
+
+        if (!response.ok) {
+          const validationError = result.errors ? Object.values(result.errors).flat()[0] : null;
+          throw new Error(typeof validationError === 'string'
+            ? validationError
+            : result.message || 'Could not send the report. Please try again.');
+        }
+
+        status.className = 'flash flash-success';
+        status.textContent = result.message || 'Report sent successfully.';
+        if (submitter instanceof HTMLButtonElement) {
+          submitter.textContent = 'Report sent';
+          submitter.disabled = true;
+        }
+      } catch (error) {
+        console.error('Unable to submit report form.', error);
+        status.className = 'flash flash-warn';
+        status.textContent = error instanceof Error
+          ? error.message
+          : 'Could not send the report. Please try again.';
+        if (submitter instanceof HTMLButtonElement) submitter.disabled = false;
+        delete form.dataset.confirmed;
+      }
+    });
+  }
+
   // Restore buttons when the page is shown from the back/forward cache.
   window.addEventListener('pageshow', () => {
     $$('.is-loading').forEach((button) => {
@@ -247,12 +588,20 @@
     if (t.closest('[data-side-toggle]')) {
       const side = $('.side');
       if (!side) return;
+      const sideToggle = t.closest('[data-side-toggle]');
       const open = side.classList.toggle('o');
+      sideToggle.setAttribute('aria-expanded', String(open));
+      sideToggle.setAttribute('aria-label', open ? 'Close dashboard menu' : 'Open dashboard menu');
       let bd = $('.side-backdrop');
       if (open && !bd) {
         bd = document.createElement('div');
         bd.className = 'side-backdrop';
-        bd.addEventListener('click', () => { side.classList.remove('o'); bd.remove(); });
+        bd.addEventListener('click', () => {
+          side.classList.remove('o');
+          sideToggle.setAttribute('aria-expanded', 'false');
+          sideToggle.setAttribute('aria-label', 'Open dashboard menu');
+          bd.remove();
+        });
         document.body.append(bd);
       } else if (!open && bd) bd.remove();
       return;
@@ -280,11 +629,38 @@
     }
   });
 
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+
+    const nav = $('#nav');
+    const menuToggle = $('#mm');
+    if (nav?.classList.contains('o')) {
+      nav.classList.remove('o');
+      menuToggle?.setAttribute('aria-expanded', 'false');
+      menuToggle?.focus();
+      return;
+    }
+
+    const side = $('.side.o');
+    if (!side) return;
+    side.classList.remove('o');
+    $('.side-backdrop')?.remove();
+    const sideToggle = $('[data-side-toggle]');
+    sideToggle?.setAttribute('aria-expanded', 'false');
+    sideToggle?.setAttribute('aria-label', 'Open dashboard menu');
+    sideToggle?.focus();
+  });
+
   /* ---------- Small enhancements ---------- */
   function init() {
     paintThemeButtons();
     initScrollMotion();
+    initCategoryCarousel();
+    initSearchPlaceholder();
+    initListingCarousels();
     initLandingNavigation();
+    initListingPagination();
+    initAjaxReportForms();
 
     // Auto-dismiss success flashes.
     $$('.flash-success[data-autohide]').forEach((f) => setTimeout(() => f.remove(), 6000));

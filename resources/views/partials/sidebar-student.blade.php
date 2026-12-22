@@ -30,13 +30,13 @@
       ],
   ];
 @endphp
-<aside class="side" aria-label="Dashboard navigation">
+<nav class="side" id="dashboard-sidebar" aria-label="Dashboard navigation">
   <div class="side-user">
     <x-avatar :user="$me" />
     <div class="truncate"><b class="truncate">{{ $me->name }}</b><span class="xs mu">Student</span></div>
   </div>
   @foreach($links as $group => $items)
-    <h5>{{ $group }}</h5>
+    <p class="side-group-label">{{ $group }}</p>
     @foreach($items as $link)
       @php($active = request()->routeIs($link[0], ...explode('|', $link[3] ?? '')))
       <a href="{{ route($link[0]) }}" @class(['on' => $active]) @if($active) aria-current="page" @endif>
@@ -48,4 +48,4 @@
   <button class="side-cookie-settings" type="button" data-cookie-settings aria-controls="cookie-consent">
     <i class="fa-solid fa-cookie-bite" aria-hidden="true"></i>Cookie settings
   </button>
-</aside>
+</nav>

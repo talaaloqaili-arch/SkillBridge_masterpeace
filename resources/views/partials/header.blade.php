@@ -1,13 +1,14 @@
 @php($me = auth()->user())
+@php($isLandingPage = request()->routeIs('home'))
 @if($platform['announcement'])
   <div class="announcement" role="note"><i class="fa-solid fa-bullhorn"></i> {{ $platform['announcement'] }}</div>
 @endif
 <header>
   <div class="cluster" style="gap:12px">
     @isset($withSidebar)
-      <button class="b sm side-toggle" type="button" data-side-toggle aria-label="Open dashboard menu"><i class="fa-solid fa-bars-staggered"></i></button>
+      <button class="b sm side-toggle" type="button" data-side-toggle aria-controls="dashboard-sidebar" aria-expanded="false" aria-label="Open dashboard menu"><i class="fa-solid fa-bars-staggered"></i></button>
     @endisset
-    <a class="logo" href="{{ route('home') }}#home">
+    <a class="logo" href="{{ $isLandingPage ? '#home' : route('home').'#home' }}">
       <span class="logo-mark" aria-hidden="true">
         <img class="logo-image" src="{{ asset('images/logo-footer.png') }}" alt="">
       </span>
@@ -22,7 +23,6 @@
       <i class="fa-solid fa-house" aria-hidden="true"></i><span>Home</span>
     </a>
   @endif
-  @php($isLandingPage = request()->routeIs('home'))
   <nav id="nav" aria-label="Main" @if($isLandingPage) data-landing-nav @endif>
     <ul>
       <li><a href="{{ $isLandingPage ? '#home' : route('home').'#home' }}" data-nav-section-link="home" @class(['on' => $isLandingPage]) @if($isLandingPage) aria-current="location" @endif>Home</a></li>

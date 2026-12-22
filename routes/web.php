@@ -18,10 +18,17 @@ use Illuminate\Support\Facades\Route;
 */
 Route::get('/', [PageController::class, 'home'])->name('home');
 Route::get('/about', [PageController::class, 'about'])->name('about');
+Route::get('/contact', [PageController::class, 'contact'])->name('contact');
+Route::post('/contact', [PageController::class, 'sendContact'])
+    ->middleware('throttle:5,1')
+    ->name('contact.send');
 Route::get('/privacy-policy', [PageController::class, 'privacy'])->name('privacy');
 Route::get('/how-it-works', [PageController::class, 'how'])->name('how');
 Route::get('/assistant', [PageController::class, 'assistant'])->name('assistant');
 Route::get('/explore', [PageController::class, 'exploreRedirect'])->name('explore.skills');
+Route::get('/skills/categories/{categorySlug}', [ExploreController::class, 'category'])
+    ->where('categorySlug', '[a-z0-9-]+')
+    ->name('skills.categories.show');
 Route::get('/listings', [PageController::class, 'listingsRedirect'])->name('listings.browse');
 Route::get('/listings/{listing}', [ExploreController::class, 'show'])->whereNumber('listing')->name('listings.show');
 Route::get('/chatbot', [ChatbotController::class, 'index'])->name('chatbot.index');

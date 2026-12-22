@@ -3,7 +3,7 @@
   <h2 style="margin-top:10px">Your next chapter starts with a skill.</h2>
   <p class="mu">Bring what you know. Discover what you can become. Find your people at {{ $platform['site_name'] }}.</p>
   @auth
-    <a class="b by lg" href="{{ route('home') }}#listings">Browse skills <i class="fa-solid fa-arrow-right"></i></a>
+    <a class="b by lg" href="#listings">Browse skills <i class="fa-solid fa-arrow-right"></i></a>
   @else
     <a class="b by lg" href="{{ route('register') }}">Join {{ $platform['site_name'] }} <i class="fa-solid fa-arrow-right"></i></a>
   @endauth

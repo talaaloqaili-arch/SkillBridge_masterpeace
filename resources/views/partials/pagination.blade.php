@@ -1,9 +1,14 @@
 @if ($paginator->hasPages())
-  <nav class="pager" role="navigation" aria-label="Pagination">
+  @php($landingListings = $landingListings ?? false)
+  <nav class="pager{{ $landingListings ? ' pager--landing' : '' }}" role="navigation" aria-label="Pagination">
     @if ($paginator->onFirstPage())
-      <span class="off" aria-disabled="true"><i class="fa-solid fa-chevron-left"></i></span>
+      <span class="off{{ $landingListings ? ' pager-arrow' : '' }}" aria-disabled="true" @if($landingListings) aria-label="Previous page" @endif>
+        @if($landingListings)<span aria-hidden="true">&larr;</span>@else<i class="fa-solid fa-chevron-left"></i>@endif
+      </span>
     @else
-      <a href="{{ $paginator->previousPageUrl() }}" rel="prev" aria-label="Previous page"><i class="fa-solid fa-chevron-left"></i></a>
+      <a @if($landingListings) class="pager-arrow" @endif href="{{ $paginator->previousPageUrl() }}" rel="prev" aria-label="Previous page">
+        @if($landingListings)<span aria-hidden="true">&larr;</span>@else<i class="fa-solid fa-chevron-left"></i>@endif
+      </a>
     @endif
 
     @foreach ($elements as $element)
@@ -22,9 +27,13 @@
     @endforeach
 
     @if ($paginator->hasMorePages())
-      <a href="{{ $paginator->nextPageUrl() }}" rel="next" aria-label="Next page"><i class="fa-solid fa-chevron-right"></i></a>
+      <a @if($landingListings) class="pager-arrow" @endif href="{{ $paginator->nextPageUrl() }}" rel="next" aria-label="Next page">
+        @if($landingListings)<span aria-hidden="true">&rarr;</span>@else<i class="fa-solid fa-chevron-right"></i>@endif
+      </a>
     @else
-      <span class="off" aria-disabled="true"><i class="fa-solid fa-chevron-right"></i></span>
+      <span class="off{{ $landingListings ? ' pager-arrow' : '' }}" aria-disabled="true" @if($landingListings) aria-label="Next page" @endif>
+        @if($landingListings)<span aria-hidden="true">&rarr;</span>@else<i class="fa-solid fa-chevron-right"></i>@endif
+      </span>
     @endif
   </nav>
 @endif

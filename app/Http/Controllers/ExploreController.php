@@ -5,25 +5,56 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\Skill;
 use App\Models\SkillListing;
+use App\Models\UserSkillListing;
 use Illuminate\Http\Request;
 
 class ExploreController extends Controller
 {
-    /** Explore Skills: every category with its skills and active listing counts. */
-    public function skills(Request $request)
+    /** Explore Skills: show only categories with their skill counts. */
+    public function skills()
     {
-        $search = trim((string) $request->query('q', ''));
-
         $categories = Category::query()
-            ->with(['skills' => fn ($q) => $q
-                ->when($search, fn ($q) => $q->where('name', 'like', "%{$search}%"))
-                ->withCount(['listings' => fn ($q) => $q->active()])
-                ->orderBy('name')])
+            ->has('skills')
+            ->withCount('skills')
             ->orderBy('name')
-            ->get()
-            ->filter(fn ($category) => $category->skills->isNotEmpty());
+            ->get();
 
-        return view('explore.skills', compact('categories', 'search'));
+        return view('explore.skills', compact('categories'));
+    }
+
+    public function category(Request $request, string $categorySlug)
+    {
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+        ]);
+        $search = trim((string) ($filters['q'] ?? ''));
+
+        $category = Category::query()
+            ->withCount('skills')
+            ->get()
+            ->first(fn (Category $item) => $item->slug === $categorySlug);
+
+        abort_if(! $category, 404);
+
+        $category->load(['skills' => function ($query) use ($search) {
+            $query
+                ->when($search, fn ($query) => $query->where(fn ($query) => $query
+                    ->where('name', 'like', "%{$search}%")
+                    ->orWhere('description', 'like', "%{$search}%")))
+                ->select('skills.*')
+                ->selectSub(
+                    UserSkillListing::query()
+                        ->selectRaw('COUNT(DISTINCT user_id)')
+                        ->whereColumn('user_skill_listings.skill_id', 'skills.id')
+                        ->requesting()
+                        ->active()
+                        ->whereHas('user', fn ($query) => $query->active()),
+                    'learners_count'
+                )
+                ->orderBy('name');
+        }]);
+
+        return view('explore.category', compact('category', 'search'));
     }
 
     /** Browse Skill Listings with search + filters. */

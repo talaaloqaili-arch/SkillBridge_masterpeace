@@ -27,19 +27,19 @@
   ];
 @endphp
 
-  <section class="wrap" id="how-it-works" data-nav-section="how-it-works">
+  <section class="wrap feature-section" id="how-it-works" data-nav-section="how-it-works">
     <span class="tag" data-reveal="up">How It Works</span>
     <h2 data-reveal="up" data-reveal-delay="70">Three simple steps. A two-way win.</h2>
     <p class="mu" data-reveal="up" data-reveal-delay="140">No one-way lectures. Just students helping students move forward.</p>
     @include('pages._steps')
     <div class="row" style="margin-top:40px">
-      <a class="b by lg" href="{{ route('home') }}#explore" data-reveal="up">
+      <a class="b by lg" href="#explore" data-reveal="up">
         Start exploring <i class="fa-solid fa-arrow-right"></i>
       </a>
     </div>
   </section>
   <section class="alt" id="faq" data-nav-section="how-it-works">
-    <div class="wrap faq">
+    <div class="wrap faq feature-section__inner">
       <div>
         <span class="tag" data-reveal="up">A Few Things To Know</span>
         <h2 data-reveal="up" data-reveal-delay="70">Curious? You’re in good company.</h2>

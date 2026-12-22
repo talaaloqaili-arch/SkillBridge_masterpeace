@@ -4,7 +4,7 @@
 @section('content')
   <section class="wrap">
     <span class="tag">Local Ollama AI</span>
-    <h2>Your learning assistant.</h2>
+    <h1 class="assistant-title">Your learning assistant.</h1>
     <p class="mu">Ask about programming, design, or learning strategies. This learning chat uses the configured Ollama server and is not saved. The floating support chatbot keeps its own conversation history.</p>
 
     <div class="panel ai-settings">

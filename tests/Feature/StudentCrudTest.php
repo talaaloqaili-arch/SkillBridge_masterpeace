@@ -268,4 +268,32 @@ class StudentCrudTest extends TestCase
             'reportable_type' => 'message', 'reportable_id' => $message->id, 'reason' => 'spam',
         ])->assertForbidden();
     }
+
+    public function test_report_ajax_submission_returns_json_without_a_redirect(): void
+    {
+        $listing = SkillListing::factory()->create();
+
+        $this->actingAs($this->user)->postJson('/reports', [
+            'reportable_type' => 'listing',
+            'reportable_id' => $listing->id,
+            'reason' => 'spam',
+        ])->assertOk()
+            ->assertJsonPath('message', 'Thanks for letting us know. Our team will review this report.');
+
+        $this->assertDatabaseHas('reports', [
+            'reporter_id' => $this->user->id,
+            'reportable_type' => 'listing',
+            'reportable_id' => $listing->id,
+        ]);
+    }
+
+    public function test_report_ajax_submission_returns_json_for_self_report_attempts(): void
+    {
+        $this->actingAs($this->user)->postJson('/reports', [
+            'reportable_type' => 'user',
+            'reportable_id' => $this->user->id,
+            'reason' => 'spam',
+        ])->assertUnprocessable()
+            ->assertJsonPath('message', 'You cannot report yourself.');
+    }
 }

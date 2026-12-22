@@ -1,10 +1,10 @@
-  <section class="dark" id="about" data-nav-section="about">
-    <div class="wrap about">
-      <div data-reveal="left">
+  <section class="dark about-section" id="about" data-nav-section="about">
+    <div class="wrap about about-section__inner">
+      <div class="about-section__copy" data-reveal="left">
         <span class="tag">About Us</span>
         <h2>Good things grow when we share.</h2>
         <p class="mu">SkillBridge is built around a simple belief: every student has something to teach and something to learn. We bring those strengths together through practical, mutual skill exchange.</p>
-        <p class="mu" style="margin-top:12px">Like a bridge, we connect people through collaboration. Our goal is to make learning feel more human, more accessible, and more connected to the future you are building.</p>
+        <p class="mu">Like a bridge, we connect people through collaboration. Our goal is to make learning feel more human, more accessible, and more connected to the future you are building.</p>
         <div class="chk">
           <span><i class="fa-solid fa-check"></i> Be curious</span>
           <span><i class="fa-solid fa-check"></i> Be generous</span>
@@ -34,7 +34,7 @@
       </div>
     </div>
   </section>
-  <section class="wrap" id="about-features" data-nav-section="about">
+  <section class="wrap feature-section" id="about-features" data-nav-section="about">
     <span class="tag" data-reveal="up">What you can do here</span>
     <h2 data-reveal="up" data-reveal-delay="70">Everything you need for a fair exchange.</h2>
     <div class="g3">

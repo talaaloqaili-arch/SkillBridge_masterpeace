@@ -1,9 +1,0 @@
-$kind: collection
-name: SkillBridge Admin API
-variables:
-  - key: admin_email
-    value: ''
-  - key: admin_password
-    value: ''
-  - key: admin_token
-    value: ''

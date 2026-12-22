@@ -17,12 +17,12 @@
       ['admin.settings.edit', 'fa-sliders', 'Platform Settings'],
   ];
 @endphp
-<aside class="side" aria-label="Admin navigation">
+<nav class="side" id="dashboard-sidebar" aria-label="Admin navigation">
   <div class="side-user">
     <x-avatar :user="$me" />
     <div class="truncate"><b class="truncate">{{ $me->name }}</b><span class="xs mu">Administrator</span></div>
   </div>
-  <h5>Administration</h5>
+  <p class="side-group-label">Administration</p>
   @foreach($links as $link)
     @php($active = request()->routeIs($link[0], $link[3] ?? '__none__'))
     <a href="{{ route($link[0]) }}" @class(['on' => $active]) @if($active) aria-current="page" @endif>
@@ -30,8 +30,8 @@
       @if(! empty($link[4]))<span class="count">{{ $link[4] }}</span>@endif
     </a>
   @endforeach
-  <h5>Account</h5>
+  <p class="side-group-label">Account</p>
   <a href="{{ route('notifications.index') }}" @class(['on' => request()->routeIs('notifications.*')])><i class="fa-solid fa-bell"></i>Notifications</a>
   <a href="{{ route('settings.edit') }}" @class(['on' => request()->routeIs('settings.*')])><i class="fa-solid fa-gear"></i>Account Settings</a>
   <a href="{{ route('home') }}"><i class="fa-solid fa-arrow-up-right-from-square"></i>View public site</a>
-</aside>
+</nav>

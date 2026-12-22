@@ -25,7 +25,7 @@
   ];
   $coverImage = $coverImages[$listing->title] ?? $categoryCoverImages[$listing->skill->category->slug] ?? null;
 @endphp
-<article {{ $attributes->merge(['class' => 'card']) }}>
+<article {{ $attributes->merge(['class' => 'card listing-card']) }}>
   <div class="listing-cover" aria-hidden="true">
     @if($coverImage)
       <img src="{{ asset('images/cards/'.$coverImage) }}" alt="" loading="lazy" decoding="async">
@@ -40,8 +40,6 @@
     <x-badge :status="$listing->listing_type">{{ $listing->isOffer() ? 'Offering' : 'Looking for' }}</x-badge>
   </div>
   <h3><a href="{{ route('listings.show', $listing) }}">{{ $listing->title }}</a></h3>
-  <p class="mu desc">{{ $listing->description }}</p>
-  <div class="wants"><i class="fa-solid fa-tag"></i> {{ $listing->isOffer() ? 'TEACHES' : 'WANTS TO LEARN' }}: {{ $listing->skill->name }}</div>
   @if($showReview)
     <div class="listing-card-review">
       @if($listing->user->reviews_received_count > 0)
@@ -59,6 +57,8 @@
       @endif
     </div>
   @endif
+  <p class="mu desc">{{ $listing->description }}</p>
+  <div class="wants"><i class="fa-solid fa-tag"></i> {{ $listing->isOffer() ? 'TEACHES' : 'WANTS TO LEARN' }}: {{ $listing->skill->name }}</div>
   @if($match === 2)
     <div class="match-flag"><i class="fa-solid fa-circle-check"></i> Two-way match — they want a skill you know</div>
   @endif

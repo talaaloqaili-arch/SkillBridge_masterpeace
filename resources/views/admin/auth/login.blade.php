@@ -5,7 +5,7 @@
   <section class="auth-wrap auth-split">
     <div class="auth-card">
       <span class="tag accent-yellow">Administrator access</span>
-      <h2><span class="accent-yellow">Admin</span> sign in</h2>
+      <h1><span class="accent-yellow">Admin</span> sign in</h1>
       <p class="mu mb">Sign in to manage the SkillBridge community.</p>
 
       <form method="POST" action="{{ route('admin.login.store') }}" class="form" novalidate>

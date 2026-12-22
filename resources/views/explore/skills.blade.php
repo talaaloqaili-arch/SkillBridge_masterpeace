@@ -1,31 +1,30 @@
-  <section class="wrap" id="explore" data-nav-section="explore">
-    <span class="tag" data-reveal="up">Explore Skills</span>
-    <h2 data-reveal="up" data-reveal-delay="70">Every skill our community shares.</h2>
-    <p class="mu" data-reveal="up" data-reveal-delay="140">Browse the skill catalog by category. Pick a skill to see who is offering or looking for it.</p>
+<section class="wrap skill-explore" id="explore" data-nav-section="explore">
+  <div class="skill-explore__inner">
+    <div class="skill-explore-heading">
+      <span class="tag" data-reveal="up">Skill catalog</span>
+      <h2 data-reveal="up" data-reveal-delay="70">Explore Skills</h2>
+      <p class="mu" data-reveal="up" data-reveal-delay="140">Choose a category to explore skills and connect with peers.</p>
+    </div>
 
-    <form class="toolbar mt" method="GET" action="{{ route('home') }}#explore" role="search" data-no-loading data-reveal="up">
-      <label class="sr-only" for="exploreSkillSearch">Search skills</label>
-      <input id="exploreSkillSearch" name="q" class="inp" value="{{ $search }}" placeholder="Search skills, e.g. Python, Figma, Spanish…" maxlength="100">
-      <button class="b by" type="submit" aria-label="Search skills"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
-      @if($search)<a class="b" href="{{ route('home') }}#explore">Clear</a>@endif
-    </form>
-
-    @forelse($exploreCategories as $category)
-      <div class="skill-cat" data-reveal="up">
-        <h3><span class="ic" style="margin:0;width:40px;height:40px"><i class="fa-solid {{ $category->icon() }}"></i></span>{{ $category->name }}</h3>
-        @if($category->description)<p class="mu small mb">{{ $category->description }}</p>@endif
-        <div class="skill-tiles">
-          @foreach($category->skills as $skill)
-            <a class="skill-tile" href="{{ route('home', ['skill' => $skill->slug]) }}#listings" data-reveal="up" data-reveal-delay="{{ min($loop->index * 45, 225) }}">
-              <span><b>{{ $skill->name }}</b>@if($skill->description)<br><small class="mu">{{ \Illuminate\Support\Str::limit($skill->description, 60) }}</small>@endif</span>
-              <span class="badge {{ $skill->listings_count ? 'badge-yellow' : '' }}">{{ $skill->listings_count }}</span>
+    @if($categories->isNotEmpty())
+      <ul class="skill-category-grid" aria-label="Skill categories">
+        @foreach($categories as $category)
+          <li>
+            <a class="skill-category-card" href="{{ route('skills.categories.show', ['categorySlug' => $category->slug]) }}" data-reveal="up" data-reveal-delay="{{ min($loop->index * 45, 225) }}">
+              <span class="skill-category-card__icon" aria-hidden="true"><i class="fa-solid {{ $category->icon() }}"></i></span>
+              <span class="skill-category-card__body">
+                <strong>{{ $category->name }}</strong>
+                <small>{{ $category->skills_count }} {{ \Illuminate\Support\Str::plural('skill', $category->skills_count) }}</small>
+              </span>
+              <i class="fa-solid fa-arrow-up-right-from-square skill-category-card__arrow" aria-hidden="true"></i>
             </a>
-          @endforeach
-        </div>
-      </div>
-    @empty
-      <x-empty icon="fa-magnifying-glass" title="No skills found">
-        @if($search) Nothing matches “{{ $search }}”. Try a different keyword. @else The skill catalog is empty. @endif
+          </li>
+        @endforeach
+      </ul>
+    @else
+      <x-empty icon="fa-layer-group" title="No skill categories available">
+        New categories will appear here as soon as skills are added.
       </x-empty>
-    @endforelse
-  </section>
+    @endif
+  </div>
+</section>

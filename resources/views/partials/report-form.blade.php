@@ -1,5 +1,5 @@
 {{-- Reusable report form. Needs $type (user|listing|message|review) and $id. --}}
-<form method="POST" action="{{ route('reports.store') }}" class="stack mt" data-confirm="Send this report to the SkillBridge moderators?" data-confirm-label="Send report">
+<form method="POST" action="{{ route('reports.store') }}" class="stack mt" data-confirm="Send this report to the SkillBridge moderators?" data-confirm-label="Send report" data-ajax-report data-no-loading>
   @csrf
   <input type="hidden" name="reportable_type" value="{{ $type }}">
   <input type="hidden" name="reportable_id" value="{{ $id }}">
@@ -18,4 +18,5 @@
     <textarea id="desc-{{ $type }}-{{ $id }}" name="description" class="inp" rows="2" maxlength="1000"></textarea>
   </div>
   <button class="b b-danger sm" type="submit"><i class="fa-solid fa-flag"></i>Report</button>
+  <p class="flash flash-success" data-report-status role="status" aria-live="polite" hidden></p>
 </form>

@@ -12,11 +12,11 @@
     <div>
       <h4>Explore</h4>
       <ul>
-        <li><a href="{{ route('home') }}#home">Home</a></li>
-        <li><a href="{{ route('home') }}#explore">Explore Skills</a></li>
-        <li><a href="{{ route('home') }}#listings">Browse Listings</a></li>
+        <li><a href="{{ request()->routeIs('home') ? '#home' : route('home').'#home' }}">Home</a></li>
+        <li><a href="{{ request()->routeIs('home') ? '#explore' : route('home').'#explore' }}">Explore Skills</a></li>
+        <li><a href="{{ request()->routeIs('home') ? '#listings' : route('home').'#listings' }}">Browse Listings</a></li>
         <li><a href="{{ route('assistant') }}">AI Assistant</a></li>
-        <li><a href="{{ route('home') }}#about">About Us</a></li>
+        <li><a href="{{ request()->routeIs('home') ? '#about' : route('home').'#about' }}">About Us</a></li>
         @unless(request()->routeIs('admin.*'))
           <li><button class="cookie-footer-settings" type="button" data-cookie-settings aria-controls="cookie-consent">Cookie settings</button></li>
         @endunless
@@ -32,7 +32,8 @@
           <li><a href="{{ route('login') }}">Login</a></li>
           <li><a href="{{ route('register') }}">Sign Up</a></li>
         @endauth
-        <li><a href="{{ route('home') }}#faq">FAQ</a></li>
+        <li><a href="{{ request()->routeIs('home') ? '#faq' : route('home').'#faq' }}">FAQ</a></li>
+        <li><a href="{{ route('contact') }}">Contact Us</a></li>
       </ul>
     </div>
   </div>

@@ -21,6 +21,10 @@ class ReportController extends Controller
             abort_unless($target->exchange->isParticipant($me), 403);
         }
         if ($data['reportable_type'] === 'user' && $target->id === $me->id) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => 'You cannot report yourself.'], 422);
+            }
+
             return back()->with('error', 'You cannot report yourself.');
         }
 
@@ -33,6 +37,12 @@ class ReportController extends Controller
             Report::create($data + ['reporter_id' => $me->id, 'status' => 'pending']);
         }
 
-        return back()->with('success', 'Thanks for letting us know. Our team will review this report.');
+        $message = 'Thanks for letting us know. Our team will review this report.';
+
+        if ($request->expectsJson()) {
+            return response()->json(['message' => $message]);
+        }
+
+        return back()->with('success', $message);
     }
 }

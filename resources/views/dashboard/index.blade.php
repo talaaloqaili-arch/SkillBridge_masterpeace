@@ -99,11 +99,11 @@
         Add skills you <a class="link" href="{{ route('my-skills.learning') }}">want to learn</a> and we will suggest students who teach them.
       </x-empty>
     @else
-      <div class="grid" style="margin:0">
+      <x-listing-carousel label="Recommended listings" track-id="recommendedListingsTrack" class="listing-carousel--compact">
         @foreach($recommended as $listing)
           <x-listing-card :listing="$listing" :match="$listing->match_score" />
         @endforeach
-      </div>
+      </x-listing-carousel>
     @endif
   </div>
 

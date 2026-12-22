@@ -1,6 +1,6 @@
-  <section class="wrap" id="listings" data-nav-section="listings">
+  <section class="wrap listing-section" id="listings" data-nav-section="listings">
     <span class="tag" data-reveal="up">Find Your Next Exchange</span>
-    <h2 data-reveal="up" data-reveal-delay="70">{{ $currentSkill ? $currentSkill->name.' listings' : 'Your next skill starts with a peer.' }}</h2>
+    <h2 data-reveal="up" data-reveal-delay="70" data-default-heading="Your next skill starts with a peer.">{{ $currentSkill ? 'Explore '.$currentSkill->name : 'Your next skill starts with a peer.' }}</h2>
     <p class="mu" data-reveal="up" data-reveal-delay="140">Explore what students can share — and what they are looking for. Find something you want to learn, and something you can give in return.</p>
 
     <form class="toolbar mt" method="GET" action="{{ route('home') }}#listings" role="search" data-no-loading data-reveal="up">
@@ -29,28 +29,23 @@
       @endauth
     </form>
 
-    <div class="tabs" aria-label="Filter by category" data-reveal="up">
-      <a href="{{ route('home', array_filter(['q' => $filters['q'] ?? null, 'type' => $filters['type'] ?? null])) }}#listings" @class(['tab', 'on' => empty($filters['category'])])>All skills</a>
-      @foreach($listingCategories as $category)
-        <a href="{{ route('home', array_filter(['q' => $filters['q'] ?? null, 'type' => $filters['type'] ?? null, 'category' => $category->slug])) }}#listings"
-           @class(['tab', 'on' => ($filters['category'] ?? '') === $category->slug])>{{ $category->name }}</a>
-      @endforeach
-    </div>
-
-    @if($listings->isEmpty())
-      <x-empty icon="fa-magnifying-glass" title="No listings match your search">
-        Try another keyword or category — or share your own skill!
-        <x-slot:action>
-          <a class="b by" href="{{ auth()->check() ? route('listings.create') : route('register') }}"><i class="fa-solid fa-plus"></i>Share a skill</a>
-        </x-slot:action>
-      </x-empty>
-    @else
-      <div class="mu small" data-reveal="up">{{ $listings->total() }} {{ \Illuminate\Support\Str::plural('listing', $listings->total()) }} found</div>
-      <div class="grid">
-        @foreach($listings as $listing)
-          <x-listing-card :listing="$listing" :show-review="true" data-reveal="up" data-reveal-delay="{{ min($loop->index * 70, 280) }}" />
+    <div class="category-carousel" data-category-carousel role="group" aria-label="Filter by category" data-reveal="up">
+      <button class="b sm category-carousel__arrow" type="button" data-category-step="-1" aria-label="Show previous categories" aria-controls="listingCategoryTabs" hidden>
+        <span aria-hidden="true">&larr;</span>
+      </button>
+      <div class="tabs category-carousel__track" id="listingCategoryTabs" data-category-track aria-label="Filter by category">
+        <a href="{{ route('home', array_filter(['q' => $filters['q'] ?? null, 'type' => $filters['type'] ?? null])) }}#listings" @class(['tab', 'on' => empty($filters['category'])])>All skills</a>
+        @foreach($listingCategories as $category)
+          <a href="{{ route('home', array_filter(['q' => $filters['q'] ?? null, 'type' => $filters['type'] ?? null, 'category' => $category->slug])) }}#listings"
+             @class(['tab', 'on' => ($filters['category'] ?? '') === $category->slug])>{{ $category->name }}</a>
         @endforeach
       </div>
-      {{ $listings->links() }}
-    @endif
+      <button class="b sm category-carousel__arrow" type="button" data-category-step="1" aria-label="Show more categories" aria-controls="listingCategoryTabs" hidden>
+        <span aria-hidden="true">&rarr;</span>
+      </button>
+    </div>
+
+    <div id="listingResults" aria-live="polite" aria-busy="false">
+      @include('explore._listing-results')
+    </div>
   </section>

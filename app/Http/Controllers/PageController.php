@@ -2,13 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\ContactMessage;
 use App\Models\Category;
 use App\Models\Exchange;
 use App\Models\Skill;
 use App\Models\SkillListing;
 use App\Models\User;
+use App\Services\PlatformSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class PageController extends Controller
 {
@@ -36,16 +40,6 @@ class PageController extends Controller
             'skill.category',
         ];
 
-        $popular = SkillListing::active()->with($cardRelations)
-            ->whereHas('user', fn ($q) => $q->active())->latest()->take(4)->get();
-        $exploreCategories = Category::query()
-            ->with(['skills' => fn ($q) => $q
-                ->when($search, fn ($q) => $q->where('name', 'like', "%{$search}%"))
-                ->withCount(['listings' => fn ($q) => $q->active()])
-                ->orderBy('name')])
-            ->orderBy('name')
-            ->get()
-            ->filter(fn (Category $item) => $item->skills->isNotEmpty());
         $listings = SkillListing::query()
             ->active()
             ->whereHas('user', fn ($q) => $q->active())
@@ -66,10 +60,29 @@ class PageController extends Controller
             ->withQueryString()
             ->fragment('listings');
 
+        if ($request->header('X-SkillBridge-Fragment') === 'listing-results') {
+            return response()
+                ->view('explore._listing-results', ['listings' => $listings])
+                ->header('X-SkillBridge-Fragment', 'listing-results');
+        }
+
+        $categories = Category::query()
+            ->has('skills')
+            ->withCount('skills')
+            ->orderBy('name')
+            ->get();
+
+        if ($request->header('X-SkillBridge-Fragment') === 'landing-search') {
+            return response()->json([
+                'exploreHtml' => view('explore.skills', [
+                    'categories' => $categories,
+                ])->render(),
+                'listingResultsHtml' => view('explore._listing-results', ['listings' => $listings])->render(),
+            ])->header('X-SkillBridge-Fragment', 'landing-search');
+        }
+
         return view('pages.home', [
-            'popular' => $popular,
-            'categories' => Category::withCount('skills')->orderBy('name')->get(),
-            'exploreCategories' => $exploreCategories,
+            'categories' => $categories,
             'search' => $search,
             'listings' => $listings,
             'filters' => $filters,
@@ -86,6 +99,35 @@ class PageController extends Controller
     public function about(): RedirectResponse
     {
         return redirect()->to(route('home').'#about');
+    }
+
+    public function contact()
+    {
+        return view('pages.contact');
+    }
+
+    public function sendContact(Request $request, PlatformSettings $platformSettings): RedirectResponse
+    {
+        $contact = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'email' => ['required', 'email', 'max:255'],
+            'subject' => ['nullable', 'string', 'max:150'],
+            'message' => ['required', 'string', 'max:5000'],
+        ]);
+
+        try {
+            Mail::to((string) $platformSettings->get('contact_email'))
+                ->send(new ContactMessage($contact));
+        } catch (TransportExceptionInterface $exception) {
+            report($exception);
+
+            return redirect()->route('contact')
+                ->withInput()
+                ->withErrors(['contact' => 'We could not send your message right now. Please try again later.']);
+        }
+
+        return redirect()->route('contact')
+            ->with('success', 'Your message has been sent to the SkillBridge team.');
     }
 
     public function privacy()

@@ -11,17 +11,18 @@ MIT License, Copyright (c) ilkhoeri (ilkhoeri) */
 }
 
 .sb-cookie {
-  --cookie-brand: var(--dk, #001830);
+  --cookie-brand: var(--tx, #102033);
   --cookie-accent: var(--y, #e5b000);
   --cookie-accent-hover: var(--yh, #cc9900);
   --cookie-text: var(--tx, #102033);
-  --cookie-muted: var(--mu, #657487);
   --cookie-border: var(--bd, #e3e9f0);
   position: fixed;
   z-index: 1190;
   bottom: max(18px, env(safe-area-inset-bottom));
   left: max(18px, env(safe-area-inset-left));
-  width: min(300px, calc(100vw - 36px));
+  right: max(18px, env(safe-area-inset-right));
+  width: auto;
+  max-width: 300px;
   max-height: calc(100dvh - 24px);
   overflow-x: hidden;
   overflow-y: auto;
@@ -80,7 +81,7 @@ MIT License, Copyright (c) ilkhoeri (ilkhoeri) */
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 2px;
-  transition: color .18s ease;
+  transition: none;
 }
 
 .sb-cookie__description a:hover {
@@ -102,13 +103,13 @@ MIT License, Copyright (c) ilkhoeri (ilkhoeri) */
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
-  transition: color .18s ease, background-color .18s ease, box-shadow .18s ease, transform .18s ease;
+  transition: background-color .18s ease, box-shadow .18s ease, transform .18s ease;
 }
 
 .sb-cookie__text-button {
   padding: 6px 0;
   background: transparent;
-  color: var(--cookie-muted);
+  color: var(--cookie-text);
   text-align: left;
 }
 
@@ -123,12 +124,12 @@ MIT License, Copyright (c) ilkhoeri (ilkhoeri) */
   padding: 8px 22px;
   border-radius: 8px;
   background: var(--cookie-accent);
-  color: var(--cookie-brand);
+  color: var(--dk, #001830);
 }
 
 .sb-cookie__accept:hover {
   background: var(--cookie-accent-hover);
-  color: var(--cookie-brand);
+  color: var(--dk, #001830);
   transform: translateY(-1px);
 }
 
@@ -175,7 +176,7 @@ MIT License, Copyright (c) ilkhoeri (ilkhoeri) */
 }
 
 .sb-cookie__preference-label small {
-  color: var(--cookie-muted);
+  color: var(--cookie-text);
   font-size: 11px;
   line-height: 1.4;
 }
@@ -250,8 +251,16 @@ MIT License, Copyright (c) ilkhoeri (ilkhoeri) */
 
 .sb-cookie-policy {
   max-width: 860px;
-  padding-top: 48px;
-  padding-bottom: 72px;
+  padding-top: clamp(64px, 8vw, 96px);
+  padding-bottom: clamp(88px, 9vw, 112px);
+  scroll-margin-top: calc(96px + env(safe-area-inset-top, 0px));
+}
+
+@media (max-width: 600px) {
+  .sb-cookie-policy {
+    padding-top: 56px;
+    padding-bottom: 96px;
+  }
 }
 
 .sb-cookie-policy h1 {
@@ -288,7 +297,7 @@ MIT License, Copyright (c) ilkhoeri (ilkhoeri) */
   .sb-cookie {
     bottom: max(84px, calc(72px + env(safe-area-inset-bottom)));
     left: max(12px, env(safe-area-inset-left));
-    width: min(300px, calc(100vw - 24px));
+    right: max(12px, env(safe-area-inset-right));
     max-height: calc(100dvh - 100px);
   }
 
