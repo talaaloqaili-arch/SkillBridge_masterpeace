@@ -374,14 +374,14 @@ class PagesRenderTest extends TestCase
         }
     }
 
-    public function test_landing_uses_jpeg_brand_images(): void
+    public function test_landing_uses_brand_images_with_matching_extensions(): void
     {
         $this->get('/')
             ->assertOk()
             ->assertSee('src="'.asset('images/logo-header.jpg').'"', false)
-            ->assertSee('src="'.asset('images/logo-footer.jpg').'"', false)
-            ->assertSee('type="image/jpeg"', false)
-            ->assertSee(asset('images/favicon-black.jpg'), false)
+            ->assertSee('src="'.asset('images/logo-footer.png').'"', false)
+            ->assertSee('type="image/png"', false)
+            ->assertSee(asset('images/favicon-black.png'), false)
             ->assertSee('src="'.asset('images/ai-learning-illustration.jpg').'"', false)
             ->assertSee('alt="SkillBridge"', false);
     }
@@ -587,16 +587,16 @@ class PagesRenderTest extends TestCase
         $response = $this->get('/')->assertOk();
 
         foreach ([
-            '02_python_essentials.jpg',
-            '03_figma_uiux.jpg',
-            '04_digital_marketing.jpg',
-            '05_excel_data_analysis.jpg',
-            '06_english_conversation.jpg',
-            '07_laravel_app.jpg',
-            '08_figma_mentor.jpg',
-            '09_seo_marketing.jpg',
-            '10_php_basics.jpg',
-            '11_power_bi.jpg',
+            '02_python_essentials.png',
+            '03_figma_uiux.png',
+            '04_digital_marketing.png',
+            '05_excel_data_analysis.png',
+            '06_english_conversation.png',
+            '07_laravel_app.png',
+            '08_figma_mentor.png',
+            '09_seo_marketing.png',
+            '10_php_basics.png',
+            '11_power_bi.png',
         ] as $image) {
             $response->assertSee(asset('images/cards/'.$image), false);
         }
@@ -613,7 +613,7 @@ class PagesRenderTest extends TestCase
         $this->followingRedirects()->get('/listings?category=programming')
             ->assertOk()
             ->assertSee($listing->title)
-            ->assertSee(asset('images/cards/01_laravel_react.jpg'), false);
+            ->assertSee(asset('images/cards/01_laravel_react.png'), false);
     }
 
     public function test_student_pages_render(): void

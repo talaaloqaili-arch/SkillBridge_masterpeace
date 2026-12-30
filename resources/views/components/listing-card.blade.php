@@ -1,27 +1,27 @@
 @props(['listing', 'match' => null, 'showReview' => false])
 @php
   $coverImages = [
-    'Laravel & React' => '01_laravel_react.jpg',
-    'Python essentials — from first lines to a small project' => '02_python_essentials.jpg',
-    'Design with Figma: wireframe to clickable prototype' => '03_figma_uiux.jpg',
-    'Content that connects: plan a social campaign' => '04_digital_marketing.jpg',
-    'Make sense of data with Excel' => '05_excel_data_analysis.jpg',
-    'Conversational English practice' => '06_english_conversation.jpg',
-    'Build your first Laravel app' => '07_laravel_app.jpg',
-    'Looking for a Figma mentor' => '08_figma_mentor.jpg',
-    'Need help with SEO for my side project' => '09_seo_marketing.jpg',
-    'Want to learn PHP basics' => '10_php_basics.jpg',
-    'Teach me Power BI dashboards' => '11_power_bi.jpg',
+    'Laravel & React' => '01_laravel_react.png',
+    'Python essentials — from first lines to a small project' => '02_python_essentials.png',
+    'Design with Figma: wireframe to clickable prototype' => '03_figma_uiux.png',
+    'Content that connects: plan a social campaign' => '04_digital_marketing.png',
+    'Make sense of data with Excel' => '05_excel_data_analysis.png',
+    'Conversational English practice' => '06_english_conversation.png',
+    'Build your first Laravel app' => '07_laravel_app.png',
+    'Looking for a Figma mentor' => '08_figma_mentor.png',
+    'Need help with SEO for my side project' => '09_seo_marketing.png',
+    'Want to learn PHP basics' => '10_php_basics.png',
+    'Teach me Power BI dashboards' => '11_power_bi.png',
   ];
   $categoryCoverImages = [
-    'programming' => '01_laravel_react.jpg',
-    'react' => '01_laravel_react.jpg',
-    'web-development' => '07_laravel_app.jpg',
-    'uiux' => '03_figma_uiux.jpg',
-    'uiux-design' => '03_figma_uiux.jpg',
-    'digital-marketing' => '04_digital_marketing.jpg',
-    'data-analysis' => '05_excel_data_analysis.jpg',
-    'languages' => '06_english_conversation.jpg',
+    'programming' => '01_laravel_react.png',
+    'react' => '01_laravel_react.png',
+    'web-development' => '07_laravel_app.png',
+    'uiux' => '03_figma_uiux.png',
+    'uiux-design' => '03_figma_uiux.png',
+    'digital-marketing' => '04_digital_marketing.png',
+    'data-analysis' => '05_excel_data_analysis.png',
+    'languages' => '06_english_conversation.png',
   ];
   $coverImage = $coverImages[$listing->title] ?? $categoryCoverImages[$listing->skill->category->slug] ?? null;
 @endphp

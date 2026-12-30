@@ -3,7 +3,7 @@
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <title>@hasSection('title')@yield('title') · @endif{{ $platform['site_name'] }}</title>
 <meta name="description" content="{{ $platform['site_name'] }} — a student skill-exchange community. {{ $platform['tagline'] }}">
-<link rel="icon" type="image/jpeg" sizes="64x64" href="{{ asset('images/favicon-black.jpg') }}?v={{ filemtime(public_path('images/favicon-black.jpg')) }}">
+<link rel="icon" type="image/png" sizes="64x64" href="{{ asset('images/favicon-black.png') }}?v={{ filemtime(public_path('images/favicon-black.png')) }}">
 <script>
   document.documentElement.classList.add('js');
   /* Apply the saved theme before paint to avoid a flash. */

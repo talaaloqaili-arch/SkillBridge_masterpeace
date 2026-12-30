@@ -2,7 +2,7 @@
   <div class="fg">
     <div>
       <div class="logo footer-logo">
-        <img class="logo-image" src="{{ asset('images/logo-footer.jpg') }}" alt="{{ $platform['site_name'] }}">
+        <img class="logo-image" src="{{ asset('images/logo-footer.png') }}" alt="{{ $platform['site_name'] }}">
       </div>
       <p style="margin-top:16px;max-width:340px;line-height:1.6">
         A student skill-exchange community. Built on curiosity, powered by sharing.
