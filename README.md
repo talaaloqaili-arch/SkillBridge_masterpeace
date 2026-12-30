@@ -10,25 +10,25 @@ Built with **Laravel 12**, MySQL, Blade templates and vanilla JavaScript.
 
 ## Live Demo
 
-### 1. Student Dashboard
+### 1. Landing Page
 Public home page with live platform stats, popular listings, and quick access to browsing and sign-up.
 
-![Landing Page](screenshots/01-landing-page.png)
+![Landing Page](images/01-landing-page.png)
 
-### 2. AI Learning Roadmap
+### 2. Admin Dashboard
 Live platform statistics, exchanges by status, most listed skills, and moderation tools for users, categories, skills, listings, exchanges, reports, credit requests and settings.
 
-![Admin Dashboard](screenshots/02-admin-dashboard.png)
+![Admin Dashboard](images/02-admin-dashboard.png)
 
-### 3. Landing Page
+### 3. Student Dashboard
 Personal overview with skills taught/learned, active listings, pending requests, credit balance, and AI Smart Matches with compatibility scores.
 
-![Student Dashboard](screenshots/03-student-dashboard.png)
+![Student Dashboard](images/03-student-dashboard.png)
 
-### 4. Admin Dashboard
+### 4. AI Learning Roadmap
 Personalised week-by-week learning plans generated for a chosen skill, with steps, resources, and a shortcut to find a partner.
 
-![AI Learning Roadmap](screenshots/04-ai-roadmap.png)
+![AI Learning Roadmap](images/04-ai-roadmap.png)
 
 ---
 
