@@ -86,7 +86,3 @@ The webhook endpoint is `POST /api/stripe/webhook`. Configure it to send Checkou
 php artisan test --filter=StripePaymentWorkflowTest
 ```
 
-## Documentation
-
-Full technical documentation (schema, models, services, routes) is in [`SKILLBRIDGE_DOCUMENTATION.md`](SKILLBRIDGE_DOCUMENTATION.md).
-](https://github.com/talaaloqaili-arch/SkillBridge_masterpeace)
