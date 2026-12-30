@@ -70,10 +70,14 @@
 
         <div class="cluster mt">
           @can('respond', $exchange)
-            <form method="POST" action="{{ route('exchanges.accept', $exchange) }}" data-confirm="Accept this request? The exchange becomes active and you can schedule sessions." data-confirm-label="Accept">
-              @csrf @method('PATCH')
-              <button class="b by" type="submit"><i class="fa-solid fa-check"></i>Accept request</button>
-            </form>
+            @if($exchange->paymentAllowsAcceptance())
+              <form method="POST" action="{{ route('exchanges.accept', $exchange) }}" data-confirm="Accept this request? The exchange becomes active and you can schedule sessions." data-confirm-label="Accept">
+                @csrf @method('PATCH')
+                <button class="b by" type="submit"><i class="fa-solid fa-check"></i>Accept request</button>
+              </form>
+            @else
+              <p class="small mu" role="status">Waiting for payment confirmation and administrator approval.</p>
+            @endif
             <form method="POST" action="{{ route('exchanges.reject', $exchange) }}" data-confirm="Decline this request?" data-confirm-label="Decline" data-danger>
               @csrf @method('PATCH')
               <button class="b b-danger" type="submit"><i class="fa-solid fa-xmark"></i>Decline</button>

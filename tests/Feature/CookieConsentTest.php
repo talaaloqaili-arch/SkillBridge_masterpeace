@@ -10,7 +10,7 @@ class CookieConsentTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_cookie_consent_widget_is_available_on_public_and_student_pages_but_not_admin_pages(): void
+    public function test_cookie_consent_widget_is_available_on_public_student_and_admin_pages(): void
     {
         $this->get(route('home'))
             ->assertOk()
@@ -24,12 +24,21 @@ class CookieConsentTest extends TestCase
             ->get(route('dashboard'))
             ->assertOk()
             ->assertSee('data-cookie-consent', false)
-            ->assertSee('data-cookie-settings', false);
+            ->assertDontSee('data-cookie-settings', false)
+            ->assertDontSee('side-cookie-settings', false);
 
         auth()->logout();
         $this->get(route('admin.login'))
             ->assertOk()
             ->assertDontSee('data-cookie-consent', false);
+
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin)
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('data-cookie-consent', false)
+            ->assertDontSee('data-cookie-settings', false)
+            ->assertSee('My Profile', false);
     }
 
     public function test_privacy_policy_explains_the_cookie_choices(): void

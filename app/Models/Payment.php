@@ -8,6 +8,8 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * @property string $currency
+ * @property string $status
+ * @property string $admin_review_status
  */
 class Payment extends Model
 {
@@ -80,5 +82,11 @@ class Payment extends Model
     public function admin(): BelongsTo
     {
         return $this->belongsTo(User::class, 'admin_id');
+    }
+
+    public function isVerifiedForExchange(): bool
+    {
+        return \in_array($this->status, [self::PAID, self::COMPLETED], true)
+            && $this->admin_review_status === self::ADMIN_APPROVED;
     }
 }

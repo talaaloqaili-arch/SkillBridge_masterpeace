@@ -35,7 +35,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#001830">
     <title>{{ $title }} · SkillBridge</title>
-    <link rel="icon" type="image/png" sizes="64x64" href="{{ asset('images/favicon-black.png') }}">
+    <link rel="icon" type="image/jpeg" sizes="64x64" href="{{ asset('images/favicon-black.jpg') }}">
     <script>
       try {
         var theme = localStorage.getItem('skillswap_theme');

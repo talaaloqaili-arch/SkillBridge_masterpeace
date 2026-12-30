@@ -30,8 +30,8 @@
     </form>
 
     <div class="category-carousel" data-category-carousel role="group" aria-label="Filter by category" data-reveal="up">
-      <button class="b sm category-carousel__arrow" type="button" data-category-step="-1" aria-label="Show previous categories" aria-controls="listingCategoryTabs" hidden>
-        <span aria-hidden="true">&larr;</span>
+      <button class="b sm category-carousel__arrow sb-arrow-control sb-arrow-control--left" type="button" data-category-step="-1" aria-label="Show previous categories" aria-controls="listingCategoryTabs" hidden>
+        <x-animated-arrow direction="left" />
       </button>
       <div class="tabs category-carousel__track" id="listingCategoryTabs" data-category-track aria-label="Filter by category">
         <a href="{{ route('home', array_filter(['q' => $filters['q'] ?? null, 'type' => $filters['type'] ?? null])) }}#listings" @class(['tab', 'on' => empty($filters['category'])])>All skills</a>
@@ -40,8 +40,8 @@
              @class(['tab', 'on' => ($filters['category'] ?? '') === $category->slug])>{{ $category->name }}</a>
         @endforeach
       </div>
-      <button class="b sm category-carousel__arrow" type="button" data-category-step="1" aria-label="Show more categories" aria-controls="listingCategoryTabs" hidden>
-        <span aria-hidden="true">&rarr;</span>
+      <button class="b sm category-carousel__arrow sb-arrow-control sb-arrow-control--right" type="button" data-category-step="1" aria-label="Show more categories" aria-controls="listingCategoryTabs" hidden>
+        <x-animated-arrow direction="right" />
       </button>
     </div>
 

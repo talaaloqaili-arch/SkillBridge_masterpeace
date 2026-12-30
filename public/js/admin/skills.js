@@ -25,10 +25,12 @@ document.addEventListener('DOMContentLoaded', () => {
     let searchTimer;
 
     function showMessage(text, isError = false) {
-        message.textContent = text;
-        message.hidden = !text;
-        message.classList.toggle('flash-error', isError);
-        message.classList.toggle('flash-success', !isError);
+        message.hidden = true;
+        if (text) {
+            window.SkillBridgeToast.show(text, isError ? 'error' : 'success', {
+                autohide: !isError,
+            });
+        }
     }
 
     async function request(url, options = {}) {

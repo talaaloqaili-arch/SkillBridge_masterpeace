@@ -20,18 +20,45 @@
       <h3 id="sessionsHeading"><i class="fa-solid fa-calendar-check"></i> Skill sessions</h3>
       <span class="small mu">{{ $sessions->total() }} sessions</span>
     </div>
-    <div class="table-wrap">
-      <table class="table">
-        <thead><tr><th>When</th><th>Skill</th><th>Learner → provider</th><th>Exchange</th><th>Status</th><th class="sr-only">Actions</th></tr></thead>
+    <div class="table-wrap admin-sessions-table-wrap" role="region" aria-label="Sessions table">
+      <table class="table admin-sessions-table">
+        <colgroup>
+          <col class="admin-sessions-column-when">
+          <col class="admin-sessions-column-skill">
+          <col class="admin-sessions-column-participants">
+          <col class="admin-sessions-column-exchange">
+          <col class="admin-sessions-column-status">
+          <col class="admin-sessions-column-actions">
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col">When</th>
+            <th scope="col">Skill</th>
+            <th scope="col">Learner → Provider</th>
+            <th scope="col">Exchange</th>
+            <th scope="col">Status</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
         <tbody>
           @forelse($sessions as $session)
             <tr>
-              <td>{{ $session->scheduled_at->format('M j, Y H:i') }}<small>{{ $session->duration_minutes }} min</small></td>
-              <td>{{ $session->skill?->name ?? '—' }}</td>
-              <td>{{ $session->learner?->name ?? 'Deleted user' }} → {{ $session->teacher?->name ?? 'Deleted user' }}</td>
-              <td>{{ $session->exchange?->listing?->title ?? '—' }}</td>
-              <td><x-badge :status="$session->status" /></td>
-              <td><a class="b sm" href="{{ route('admin.sessions.show', $session) }}">Review</a></td>
+              <td class="admin-sessions-when" data-label="When">
+                <time class="admin-sessions-date" datetime="{{ $session->scheduled_at->toIso8601String() }}">{{ $session->scheduled_at->format('M j, Y') }}</time>
+                <span class="admin-sessions-time">{{ $session->scheduled_at->format('g:i A') }}</span>
+                <span class="admin-sessions-duration">Duration: {{ $session->duration_minutes }} min</span>
+              </td>
+              <td class="admin-sessions-skill" data-label="Skill">{{ $session->skill?->name ?? '—' }}</td>
+              <td data-label="Learner → Provider">
+                <div class="admin-sessions-participants">
+                  <span>{{ $session->learner?->name ?? 'Deleted user' }}</span>
+                  <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                  <span>{{ $session->teacher?->name ?? 'Deleted user' }}</span>
+                </div>
+              </td>
+              <td class="admin-sessions-exchange" data-label="Exchange">{{ $session->exchange?->listing?->title ?? '—' }}</td>
+              <td data-label="Status"><x-badge :status="$session->status" /></td>
+              <td class="admin-sessions-action-cell" data-label="Actions"><a class="b sm admin-sessions-review" href="{{ route('admin.sessions.show', $session) }}">Review</a></td>
             </tr>
           @empty
             <tr><td colspan="6" class="mu">No sessions found.</td></tr>

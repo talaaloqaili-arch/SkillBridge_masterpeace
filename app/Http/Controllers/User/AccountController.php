@@ -44,6 +44,9 @@ class AccountController extends Controller
         $request->validateWithBag('delete', ['delete_password' => ['required', 'current_password']]);
         $user = $request->user();
         abort_if($user->isAdmin(), 403, 'Administrator accounts cannot be self-deleted.');
+        if ($user->hasPaymentHistory()) {
+            return back()->with('error', 'Your account has payment history and cannot be deleted. Contact support if you need help with your account.');
+        }
 
         Auth::logout();
         if ($user->profile_photo) {

@@ -7,6 +7,7 @@ use App\Models\Exchange;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class ExchangeController extends Controller
 {
@@ -151,6 +152,15 @@ class ExchangeController extends Controller
         $data = $request->validate([
             'status' => ['required', Rule::in(Exchange::STATUSES)],
         ]);
+
+        if ($data['status'] === Exchange::ACTIVE) {
+            $exchange->loadMissing('payment');
+            if (! $exchange->paymentAllowsAcceptance()) {
+                throw ValidationException::withMessages([
+                    'status' => 'A payment must be confirmed and approved before this exchange can become active.',
+                ]);
+            }
+        }
 
         $exchange->status = $data['status'];
         if ($data['status'] === Exchange::ACTIVE && ! $exchange->started_at) {

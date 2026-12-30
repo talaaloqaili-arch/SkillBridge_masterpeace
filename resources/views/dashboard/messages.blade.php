@@ -40,7 +40,7 @@
           @php($partner = $current->otherParticipant($me))
           <div class="thread-head">
             <div class="um">
-              <a class="b sm side-toggle" href="{{ route('messages.index') }}" aria-label="Back to conversations"><i class="fa-solid fa-arrow-left"></i></a>
+              <a class="b sm side-toggle sb-arrow-control sb-arrow-control--left" href="{{ route('messages.index') }}" aria-label="Back to conversations"><x-animated-arrow direction="left" /></a>
               <x-avatar :user="$partner" />
               <div><b>{{ $partner->name }}</b><br><span class="xs mu">{{ $current->listing->title }}</span></div>
             </div>
@@ -69,15 +69,15 @@
               <div class="empty" style="margin:auto;border:0"><h3>No messages yet</h3><p>Say hello and agree on your first session.</p></div>
             @endforelse
           </div>
-          @if($thread->hasPages()){{ $thread->links() }}@endif
+          @if($thread->hasPages())<div class="thread-pagination">{{ $thread->links() }}</div>@endif
           @if(in_array($current->status, ['rejected', 'cancelled']))
             <p class="mu small center" style="padding:14px">This exchange is closed for new messages.</p>
           @else
-            <form method="POST" action="{{ route('messages.store', $current) }}" class="thread-form" data-no-loading>
+            <form method="POST" action="{{ route('messages.store', $current) }}" class="thread-form" data-message-form data-no-loading>
               @csrf
               <label class="sr-only" for="message">Message</label>
-              <textarea id="message" name="message" class="inp @error('message') is-invalid @enderror" required maxlength="2000" placeholder="Write a message… (Enter to send, Shift+Enter for a new line)"></textarea>
-              <button class="b by" type="submit" aria-label="Send"><i class="fa-solid fa-paper-plane"></i></button>
+              <textarea id="message" name="message" class="inp @error('message') is-invalid @enderror" required maxlength="2000" placeholder="Write a message… (Enter to send, Shift+Enter for a new line)" data-message-input>{{ old('message') }}</textarea>
+              <button class="b by" type="submit" aria-label="Send"><i class="fa-solid fa-paper-plane"></i><span class="sr-only">Send</span></button>
             </form>
           @endif
         @endif

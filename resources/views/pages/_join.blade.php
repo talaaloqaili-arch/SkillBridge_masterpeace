@@ -3,9 +3,9 @@
   <h2 style="margin-top:10px">Your next chapter starts with a skill.</h2>
   <p class="mu">Bring what you know. Discover what you can become. Find your people at {{ $platform['site_name'] }}.</p>
   @auth
-    <a class="b by lg" href="#listings">Browse skills <i class="fa-solid fa-arrow-right"></i></a>
+    <a class="b by lg sb-arrow-control sb-arrow-control--right" href="#listings">Browse skills <x-animated-arrow direction="right" size="compact" /></a>
   @else
-    <a class="b by lg" href="{{ route('register') }}">Join {{ $platform['site_name'] }} <i class="fa-solid fa-arrow-right"></i></a>
+    <a class="b by lg sb-arrow-control sb-arrow-control--right" href="{{ route('register') }}">Join {{ $platform['site_name'] }} <x-animated-arrow direction="right" size="compact" /></a>
   @endauth
   <div class="mu" style="font-size:12px;margin-top:14px">Teach a little. Learn a lot. Grow together.</div>
 </div>

@@ -15,12 +15,30 @@ document.addEventListener('DOMContentLoaded', () => {
     let currentPage = Number(manager.dataset.currentPage) || 1;
     let searchTimer;
 
-    function cell(row, text, className = '') {
+    function cell(row, text, className = '', label = '') {
         const element = document.createElement('td');
         element.textContent = text;
         if (className) element.className = className;
+        if (label) element.dataset.label = label;
         row.appendChild(element);
         return element;
+    }
+
+    function statusBadge(status) {
+        const colors = {
+            pending: 'yellow',
+            pending_admin_review: 'yellow',
+            active: 'green',
+            completed: 'green',
+            approved: 'green',
+            cancelled: 'red',
+        };
+        const badge = document.createElement('span');
+        badge.className = `badge badge-${colors[status] || 'gray'}`;
+        badge.textContent = String(status || 'unknown')
+            .replace(/_/g, ' ')
+            .replace(/^./, (letter) => letter.toUpperCase());
+        return badge;
     }
 
     function display(exchanges) {
@@ -35,19 +53,48 @@ document.addEventListener('DOMContentLoaded', () => {
 
         exchanges.forEach((exchange) => {
             const row = document.createElement('tr');
-            cell(row, `#${exchange.id}`, 'xs mu');
-            cell(row, exchange.listing?.title || 'Listing unavailable');
-            cell(row, `${exchange.requester?.name || 'Unknown'} → ${exchange.recipient?.name || 'Unknown'}`);
-            cell(row, exchange.status);
-            cell(row, String(exchange.sessions_count));
-            cell(row, String(exchange.messages_count));
-            cell(row, exchange.created_at ? new Date(exchange.created_at).toLocaleDateString() : '—');
+            cell(row, String(exchange.id), 'xs mu admin-exchanges-id', 'ID');
+            cell(row, exchange.listing?.title || 'Listing unavailable', 'admin-exchanges-listing', 'Listing');
+
+            const participants = document.createElement('td');
+            participants.className = 'admin-exchanges-participants-cell';
+            participants.dataset.label = 'Requester → Owner';
+            const participantNames = document.createElement('div');
+            participantNames.className = 'admin-exchanges-participants';
+            const requester = document.createElement('span');
+            requester.textContent = exchange.requester?.name || 'Unknown';
+            const separator = document.createElement('i');
+            separator.className = 'fa-solid fa-arrow-right';
+            separator.setAttribute('aria-hidden', 'true');
+            const recipient = document.createElement('span');
+            recipient.textContent = exchange.recipient?.name || 'Unknown';
+            participantNames.append(requester, separator, recipient);
+            participants.appendChild(participantNames);
+            row.appendChild(participants);
+
+            const status = document.createElement('td');
+            status.dataset.label = 'Status';
+            status.appendChild(statusBadge(exchange.status));
+            row.appendChild(status);
+            cell(row, String(exchange.sessions_count ?? 0), 'admin-exchanges-count', 'Sessions');
+            cell(row, String(exchange.messages_count ?? 0), 'admin-exchanges-count', 'Messages');
+            cell(
+                row,
+                exchange.created_at
+                    ? new Date(exchange.created_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+                    : '—',
+                'admin-exchanges-created',
+                'Created',
+            );
 
             const action = document.createElement('td');
+            action.className = 'admin-exchanges-action-cell';
+            action.dataset.label = 'Actions';
             const link = document.createElement('a');
-            link.className = 'b sm';
+            link.className = 'b sm admin-exchanges-view';
             link.href = showUrl.replace('__EXCHANGE__', encodeURIComponent(String(exchange.id)));
             link.textContent = 'View';
+            link.setAttribute('aria-label', `View exchange ${exchange.id}`);
             action.appendChild(link);
             row.appendChild(action);
             table.appendChild(row);

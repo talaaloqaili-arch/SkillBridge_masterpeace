@@ -3,7 +3,7 @@
 @section('title', 'Payment review')
 @section('subtitle', 'Verify the Stripe payment before approving or rejecting.')
 @section('actions')
-  <a class="b" href="{{ route('admin.payments.index') }}"><i class="fa-solid fa-arrow-left"></i>All payments</a>
+  <a class="b sb-arrow-control sb-arrow-control--left" href="{{ route('admin.payments.index') }}"><x-animated-arrow direction="left" size="compact" />All payments</a>
 @endsection
 
 @section('content')

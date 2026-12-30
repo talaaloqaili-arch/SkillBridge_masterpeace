@@ -9,6 +9,7 @@ use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Cache;
 
 class MatchExplanationService
 {
@@ -45,10 +46,16 @@ class MatchExplanationService
                     ->all(),
             ],
         ])->all();
+        $cacheKey = 'skillbridge.match-explanations.'.hash('sha256', json_encode($evidence, JSON_THROW_ON_ERROR));
+        $cached = Cache::get($cacheKey);
+
+        if (is_array($cached)) {
+            return $this->applyExplanations($matches, $cached);
+        }
 
         try {
-            $response = Http::connectTimeout(2)
-                ->timeout(min(4, max(1, (int) config('services.ollama.timeout', 90))))
+            $response = Http::connectTimeout(1)
+                ->timeout(min(2, max(1, (int) config('services.ollama.timeout', 90))))
                 ->post(rtrim((string) config('services.ollama.url', 'http://127.0.0.1:11434'), '/').'/api/chat', [
                     'model' => (string) config('services.ollama.model', 'llama3.2:3b'),
                     'messages' => [
@@ -70,6 +77,7 @@ class MatchExplanationService
             Log::notice('Smart match explanations unavailable; using data-backed explanations.', [
                 'exception' => $exception::class,
             ]);
+            Cache::put($cacheKey, [], now()->addMinutes(5));
 
             return $matches;
         }
@@ -83,10 +91,19 @@ class MatchExplanationService
             Log::notice('Smart match explanations returned an invalid response; using data-backed explanations.', [
                 'status' => $response->status(),
             ]);
+            Cache::put($cacheKey, [], now()->addMinutes(5));
 
             return $matches;
         }
 
+        $explanations = array_filter($explanations, fn ($value) => is_string($value));
+        Cache::put($cacheKey, $explanations, now()->addHour());
+
+        return $this->applyExplanations($matches, $explanations);
+    }
+
+    private function applyExplanations(Collection $matches, array $explanations): Collection
+    {
         return $matches->map(function (array $match) use ($explanations) {
             $candidateId = (string) $match['user']->getKey();
             $explanation = $explanations[$candidateId] ?? null;

@@ -61,7 +61,12 @@ class MatchService
      *     offer_listing: UserSkillListing|null
      * }>
      */
-    public function recommendedStudents(User $user, array $filters = [], int $limit = 12): Collection
+    public function recommendedStudents(
+        User $user,
+        array $filters = [],
+        int $limit = 12,
+        bool $generateExplanations = true
+    ): Collection
     {
         $myListings = $user->listings()->active()->with('skill.category')->get();
         $myOffers = $myListings->where('listing_type', UserSkillListing::TYPE_OFFER)->unique('skill_id')->values();
@@ -216,7 +221,9 @@ class MatchService
                 ->values();
         });
 
-        return $this->explanations->generate($matches);
+        return $generateExplanations
+            ? $this->explanations->generate($matches)
+            : $matches;
     }
 
     /** IDs of users who want to learn something I know and teach something I want. */

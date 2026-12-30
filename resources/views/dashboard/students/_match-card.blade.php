@@ -6,12 +6,13 @@
   $firstOffering = $offeringOptions->first();
 @endphp
 <article class="card smart-match-card">
-  <div class="um">
+  <div class="smart-match-card__identity">
     <x-avatar :user="$student" size="lg" />
-    <div class="grow">
+    <div class="smart-match-card__identity-copy">
       <h3><a href="{{ route('students.show', $student) }}">{{ $student->name }}</a></h3>
       <span class="xs mu">{{ $match['is_mutual'] ? 'Two-way exchange match' : 'Learning match' }}</span>
     </div>
+    <div class="smart-match-card__score">{{ $match['score'] }}<span>%</span></div>
   </div>
 
   <div class="smart-match-score">
@@ -42,12 +43,13 @@
     </div>
   </div>
 
-  @if($match['shared_categories']->isNotEmpty())
-    <p class="xs mu">Shared interests: {{ $match['shared_categories']->join(', ') }}</p>
-  @endif
   <p class="small smart-match-explanation">{{ $match['explanation'] }}</p>
 
-  <div class="cluster">
+  @if($match['shared_categories']->isNotEmpty())
+    <p class="xs mu smart-match-card__shared">Shared interests: {{ $match['shared_categories']->join(', ') }}</p>
+  @endif
+
+  <div class="smart-match-card__actions">
     <a class="b sm" href="{{ route('students.show', $student) }}">View profile</a>
     @if($match['offer_listing'] && $offeringOptions->isNotEmpty())
       <details class="smart-match-request">

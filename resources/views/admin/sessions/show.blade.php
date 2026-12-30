@@ -3,7 +3,7 @@
 @section('title', 'Session #'.$session->id)
 @section('subtitle', 'Review the session details and document every administrative status change.')
 @section('actions')
-  <a class="b" href="{{ route('admin.sessions.index') }}"><i class="fa-solid fa-arrow-left"></i>All sessions</a>
+  <a class="b sb-arrow-control sb-arrow-control--left" href="{{ route('admin.sessions.index') }}"><x-animated-arrow direction="left" size="compact" />All sessions</a>
 @endsection
 
 @section('content')

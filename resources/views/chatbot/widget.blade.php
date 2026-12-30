@@ -47,6 +47,5 @@
 
   <button class="sb-chatbot__launcher" type="button" data-chatbot-launcher aria-expanded="false" aria-controls="sb-chatbot-panel" aria-label="Open SkillBridge chat">
     <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
-    <span>Chat</span>
   </button>
 </div>

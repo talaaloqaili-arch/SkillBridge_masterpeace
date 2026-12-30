@@ -81,11 +81,27 @@ class ExchangeService
 
     public function accept(Exchange $exchange): Exchange
     {
-        $this->ensureStatus($exchange, Exchange::PENDING);
-        $exchange->update(['status' => Exchange::ACTIVE, 'started_at' => now()]);
-        $exchange->requester->notify(new ExchangeResponded($exchange));
+        $exchangeId = $exchange->getKey();
 
-        return $exchange;
+        return DB::transaction(function () use ($exchangeId) {
+            $payment = Payment::query()
+                ->where('exchange_id', $exchangeId)
+                ->lockForUpdate()
+                ->first();
+            $lockedExchange = Exchange::query()->lockForUpdate()->findOrFail($exchangeId);
+
+            $this->ensureStatus($lockedExchange, Exchange::PENDING);
+            if ($payment && ! $payment->isVerifiedForExchange()) {
+                throw ValidationException::withMessages([
+                    'payment' => 'This exchange cannot be accepted until payment is confirmed and approved.',
+                ]);
+            }
+
+            $lockedExchange->update(['status' => Exchange::ACTIVE, 'started_at' => now()]);
+            $lockedExchange->requester->notify(new ExchangeResponded($lockedExchange));
+
+            return $lockedExchange;
+        });
     }
 
     public function reject(Exchange $exchange): Exchange

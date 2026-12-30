@@ -32,6 +32,14 @@
   @endforeach
   <p class="side-group-label">Account</p>
   <a href="{{ route('notifications.index') }}" @class(['on' => request()->routeIs('notifications.*')])><i class="fa-solid fa-bell"></i>Notifications</a>
-  <a href="{{ route('settings.edit') }}" @class(['on' => request()->routeIs('settings.*')])><i class="fa-solid fa-gear"></i>Account Settings</a>
   <a href="{{ route('home') }}"><i class="fa-solid fa-arrow-up-right-from-square"></i>View public site</a>
+  <a href="{{ route('settings.edit') }}" class="side-profile-link @if(request()->routeIs('settings.*')) on @endif" @if(request()->routeIs('settings.*')) aria-current="page" @endif>
+    <i class="fa-solid fa-id-card" aria-hidden="true"></i>My Profile
+  </a>
+  <form method="POST" action="{{ route('admin.logout') }}" class="side-logout" data-no-loading>
+    @csrf
+    <button type="submit">
+      <i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i>Logout
+    </button>
+  </form>
 </nav>

@@ -3,9 +3,12 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Models\Payment;
 use App\Services\PlatformSettings;
+use Illuminate\Auth\Notifications\ResetPassword as ResetPasswordNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Socialite\Contracts\Provider;
 use Laravel\Socialite\Facades\Socialite;
@@ -240,7 +243,7 @@ class AuthTest extends TestCase
             ->assertRedirect(route('dashboard'));
         $this->assertAuthenticatedAs($user);
 
-        $this->post('/logout')->assertRedirect(route('home'));
+        $this->post('/logout')->assertRedirect(route('login'));
         $this->assertGuest();
     }
 
@@ -267,8 +270,101 @@ class AuthTest extends TestCase
         $this->get(route('admin.dashboard'))->assertOk();
         $this->get(route('dashboard'))->assertForbidden();
 
-        $this->post(route('admin.logout'))->assertRedirect(route('home'));
+        $this->post(route('admin.logout'))->assertRedirect(route('admin.login'));
         $this->assertGuest();
+    }
+
+    public function test_student_can_request_a_password_reset_and_set_a_new_password(): void
+    {
+        Notification::fake();
+        $user = User::factory()->create(['email' => 'reset-student@example.com']);
+
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertSee(route('password.request'), false);
+
+        $this->post(route('password.email'), ['email' => $user->email])
+            ->assertRedirect()
+            ->assertSessionHas('status', 'If an account matches that email address, reset instructions will be sent.');
+
+        $token = null;
+        Notification::assertSentTo($user, ResetPasswordNotification::class, function ($notification) use (&$token) {
+            $token = $notification->token;
+
+            return true;
+        });
+
+        $this->get(route('password.reset', ['token' => $token, 'email' => $user->email]))
+            ->assertOk()
+            ->assertSee('Reset password');
+
+        $this->post(route('password.update'), [
+            'email' => $user->email,
+            'token' => $token,
+            'password' => 'UpdatedPass123',
+            'password_confirmation' => 'UpdatedPass123',
+        ])->assertRedirect(route('login'))
+            ->assertSessionHas('success', 'Your password has been reset. You can now sign in.');
+
+        $this->assertTrue(Hash::check('UpdatedPass123', $user->fresh()->password));
+        $this->assertDatabaseMissing('password_reset_tokens', ['email' => $user->email]);
+    }
+
+    public function test_admin_can_reset_password_and_is_returned_to_admin_sign_in(): void
+    {
+        Notification::fake();
+        $admin = User::factory()->admin()->create(['email' => 'reset-admin@example.com']);
+
+        $this->get(route('admin.login'))
+            ->assertOk()
+            ->assertSee(route('password.request'), false);
+
+        $this->post(route('password.email'), ['email' => $admin->email])
+            ->assertRedirect()
+            ->assertSessionHas('status', 'If an account matches that email address, reset instructions will be sent.');
+
+        $token = null;
+        Notification::assertSentTo($admin, ResetPasswordNotification::class, function ($notification) use (&$token) {
+            $token = $notification->token;
+
+            return true;
+        });
+
+        $this->post(route('password.update'), [
+            'email' => $admin->email,
+            'token' => $token,
+            'password' => 'AdminUpdated123',
+            'password_confirmation' => 'AdminUpdated123',
+        ])->assertRedirect(route('admin.login'));
+
+        $this->assertTrue(Hash::check('AdminUpdated123', $admin->fresh()->password));
+    }
+
+    public function test_password_reset_request_does_not_reveal_unknown_emails(): void
+    {
+        Notification::fake();
+
+        $this->post(route('password.email'), ['email' => 'unknown@example.com'])
+            ->assertRedirect()
+            ->assertSessionHas('status', 'If an account matches that email address, reset instructions will be sent.');
+
+        Notification::assertNothingSent();
+    }
+
+    public function test_invalid_password_reset_token_does_not_change_the_password(): void
+    {
+        $user = User::factory()->create(['email' => 'invalid-reset@example.com']);
+        $resetUrl = route('password.reset', ['token' => 'invalid-token', 'email' => $user->email]);
+
+        $this->from($resetUrl)->post(route('password.update'), [
+            'email' => $user->email,
+            'token' => 'invalid-token',
+            'password' => 'UpdatedPass123',
+            'password_confirmation' => 'UpdatedPass123',
+        ])->assertRedirect($resetUrl)
+            ->assertSessionHasErrors('email');
+
+        $this->assertTrue(Hash::check('Password123', $user->fresh()->password));
     }
 
     public function test_students_cannot_sign_in_through_admin_login(): void
@@ -364,5 +460,26 @@ class AuthTest extends TestCase
         $this->actingAs($user)->delete('/settings', ['delete_password' => 'Password123'])->assertRedirect(route('home'));
         $this->assertModelMissing($user);
         $this->assertGuest();
+    }
+
+    public function test_student_with_payment_history_is_not_deleted(): void
+    {
+        $user = User::factory()->create();
+        $partner = User::factory()->create();
+        Payment::create([
+            'payer_id' => $user->id,
+            'receiver_id' => $partner->id,
+            'amount' => '10.00',
+            'currency' => 'USD',
+        ]);
+
+        $this->actingAs($user)
+            ->from('/settings')
+            ->delete('/settings', ['delete_password' => 'Password123'])
+            ->assertRedirect('/settings')
+            ->assertSessionHas('error', 'Your account has payment history and cannot be deleted. Contact support if you need help with your account.');
+
+        $this->assertModelExists($user);
+        $this->assertAuthenticatedAs($user);
     }
 }

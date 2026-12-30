@@ -58,7 +58,15 @@ class LoginController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->route('dashboard');
+        $redirectTo = $request->input('redirect_to');
+        if (! is_string($redirectTo) || $redirectTo === '') {
+            $redirectTo = $request->session()->pull('url.intended');
+        }
+        if (! is_string($redirectTo) || $redirectTo === '' || $redirectTo === route('login')) {
+            $redirectTo = route('dashboard');
+        }
+
+        return redirect()->to($this->safeRedirectUrl($request, $redirectTo));
     }
 
     public function destroy(Request $request)
@@ -67,6 +75,34 @@ class LoginController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('home')->with('success', 'You have been signed out.');
+        return redirect()->route('login')->with('success', 'You have been signed out.');
+    }
+
+    private function safeRedirectUrl(Request $request, string $redirectTo): string
+    {
+        $url = filter_var($redirectTo, FILTER_VALIDATE_URL);
+        if ($url === false) {
+            return route('dashboard');
+        }
+
+        $target = parse_url($url);
+        $app = parse_url(url('/'));
+        if (($target['host'] ?? null) !== ($app['host'] ?? null)
+            || ($target['scheme'] ?? null) !== ($app['scheme'] ?? null)
+            || ($target['port'] ?? null) !== ($app['port'] ?? null)) {
+            return route('dashboard');
+        }
+
+        $path = $target['path'] ?? '/';
+        if (! str_starts_with($path, '/admin/') && $path !== '/admin') {
+            try {
+                app('router')->getRoutes()->match(Request::create($path, 'GET'));
+                return $url;
+            } catch (\Throwable) {
+                return route('dashboard');
+            }
+        }
+
+        return route('dashboard');
     }
 }

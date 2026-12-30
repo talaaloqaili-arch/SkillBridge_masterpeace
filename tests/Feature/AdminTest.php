@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Category;
 use App\Models\Exchange;
+use App\Models\Payment;
 use App\Models\Report;
 use App\Models\Skill;
 use App\Models\SkillListing;
@@ -68,6 +69,8 @@ class AdminTest extends TestCase
             ->assertOk()
             ->assertSee('aria-label="Search categories"', false)
             ->assertSee('<i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>', false)
+            ->assertSee('id="categoryForm"', false)
+            ->assertSee('data-no-loading', false)
             ->assertSee('51 categories')
             ->assertSee('data-current-page="1"', false)
             ->assertSee('data-page="2"', false)
@@ -205,6 +208,29 @@ class AdminTest extends TestCase
         $this->putJson('/api/users/'.$this->admin->id, ['is_active' => false])->assertForbidden();
         $this->deleteJson('/api/users/'.$this->admin->id)->assertForbidden();
         $this->assertTrue($this->admin->fresh()->is_active);
+    }
+
+    public function test_users_with_payment_history_cannot_be_deleted_through_admin_endpoints(): void
+    {
+        $student = User::factory()->create();
+        $payment = Payment::create([
+            'payer_id' => $student->id,
+            'receiver_id' => $this->admin->id,
+            'amount' => '10.00',
+            'currency' => 'USD',
+        ]);
+
+        $this->actingAs($this->admin)
+            ->delete('/admin/users/'.$student->id)
+            ->assertRedirect()
+            ->assertSessionHas('error', 'This user has payment history and cannot be deleted. Suspend the account to preserve financial records.');
+        $this->assertModelExists($student);
+
+        $this->deleteJson('/api/users/'.$student->id)
+            ->assertConflict()
+            ->assertJsonPath('message', 'This user has payment history and cannot be deleted. Suspend the account to preserve financial records.');
+        $this->assertModelExists($student);
+        $this->assertModelExists($payment);
     }
 
     public function test_user_api_is_restricted_to_authenticated_admins_and_validates_input(): void

@@ -40,7 +40,7 @@
       </div>
       <div class="table-wrap">
         <table class="table">
-          <thead><tr><th>Listing</th><th>Owner</th><th>Type</th><th>Status</th><th>Exchanges</th><th class="sr-only">Actions</th></tr></thead>
+          <thead><tr><th>Listing</th><th>Owner</th><th>Type</th><th>Status</th><th>Exchanges</th><th>Actions</th></tr></thead>
           <tbody id="listingsTable">
             @forelse($listings as $listing)
               <tr>
@@ -49,9 +49,10 @@
                 <td>{{ ucfirst($listing->listing_type) }}</td>
                 <td>{{ ucfirst($listing->status) }}</td>
                 <td>{{ $listing->exchanges_count }}</td>
-                <td><div class="actions">
-                  <button class="b sm" type="button" data-toggle-listing="{{ $listing->id }}">{{ $listing->isActive() ? 'Deactivate' : 'Activate' }}</button>
-                  <button class="b sm b-danger" type="button" aria-label="Delete {{ $listing->title }}" data-delete-listing="{{ $listing->id }}"><i class="fa-solid fa-trash"></i></button>
+                <td><div class="actions listing-admin-actions">
+                  <button class="b sm listing-action-icon listing-action-toggle {{ $listing->isActive() ? 'is-active' : 'is-inactive' }}" type="button" data-toggle-listing="{{ $listing->id }}" aria-label="{{ $listing->isActive() ? 'Deactivate' : 'Activate' }} {{ $listing->title }}" title="{{ $listing->isActive() ? 'Deactivate' : 'Activate' }}"><i class="fa-solid fa-power-off" aria-hidden="true"></i></button>
+                  <a class="b sm listing-action-icon" href="{{ route('listings.show', $listing) }}" aria-label="View listing {{ $listing->title }}" title="View listing"><i class="fa-solid fa-eye" aria-hidden="true"></i></a>
+                  <button class="b sm b-danger listing-action-icon" type="button" aria-label="Delete {{ $listing->title }}" title="Delete" data-delete-listing="{{ $listing->id }}"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
                 </div></td>
               </tr>
             @empty

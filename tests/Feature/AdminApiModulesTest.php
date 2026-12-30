@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\CreditRequest;
 use App\Models\Exchange;
 use App\Models\ExchangeSession;
+use App\Models\Payment;
 use App\Models\Report;
 use App\Models\Setting;
 use App\Models\SkillListing;
@@ -55,6 +56,29 @@ class AdminApiModulesTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.status', Exchange::ACTIVE);
         $this->assertNotNull($exchange->fresh()->started_at);
+    }
+
+    public function test_admin_cannot_activate_an_exchange_with_an_unverified_payment(): void
+    {
+        $listing = SkillListing::factory()->create();
+        $exchange = Exchange::factory()->for($listing, 'listing')->create();
+        Payment::create([
+            'payer_id' => $exchange->requester_id,
+            'receiver_id' => $exchange->recipient_id,
+            'exchange_id' => $exchange->id,
+            'amount' => '10.00',
+            'currency' => 'USD',
+        ]);
+
+        $this->actingAs($this->admin)
+            ->put('/admin/exchanges/'.$exchange->id, ['status' => Exchange::ACTIVE])
+            ->assertSessionHasErrors('status');
+        $this->assertSame(Exchange::PENDING, $exchange->fresh()->status);
+
+        $this->patchJson('/api/exchanges/'.$exchange->id, ['status' => Exchange::ACTIVE])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('status');
+        $this->assertSame(Exchange::PENDING, $exchange->fresh()->status);
     }
 
     public function test_category_listing_settings_and_dashboard_apis_work(): void

@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 
 class ExchangeController extends Controller
 {
-    private const WITH = ['listing.skill', 'requester', 'recipient', 'offeredSkill'];
+    private const WITH = ['listing.skill', 'requester', 'recipient', 'offeredSkill', 'payment'];
 
     public function __construct(private ExchangeService $exchanges) {}
 

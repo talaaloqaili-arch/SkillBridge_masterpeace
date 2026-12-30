@@ -1,6 +1,6 @@
 <div class="auth-visual" data-reveal="right" data-reveal-delay="120">
-  <video autoplay muted loop playsinline preload="metadata" aria-hidden="true">
-    <source src="{{ asset('vedio/istockphoto-2261192314-640_adpp_is.mp4') }}" type="video/mp4">
+  <video autoplay muted loop playsinline preload="none" aria-hidden="true" data-lazy-video>
+    <source data-src="{{ asset('vedio/istockphoto-2261192314-640_adpp_is.mp4') }}" type="video/mp4">
   </video>
   <div class="auth-visual-copy">
     <span class="auth-visual-label">SkillBridge Community</span>

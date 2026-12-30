@@ -2,7 +2,7 @@
   <div class="fg">
     <div>
       <div class="logo footer-logo">
-        <img class="logo-image" src="{{ asset('images/logo-footer.png') }}" alt="{{ $platform['site_name'] }}">
+        <img class="logo-image" src="{{ asset('images/logo-footer.jpg') }}" alt="{{ $platform['site_name'] }}">
       </div>
       <p style="margin-top:16px;max-width:340px;line-height:1.6">
         A student skill-exchange community. Built on curiosity, powered by sharing.
@@ -17,9 +17,7 @@
         <li><a href="{{ request()->routeIs('home') ? '#listings' : route('home').'#listings' }}">Browse Listings</a></li>
         <li><a href="{{ route('assistant') }}">AI Assistant</a></li>
         <li><a href="{{ request()->routeIs('home') ? '#about' : route('home').'#about' }}">About Us</a></li>
-        @unless(request()->routeIs('admin.*'))
-          <li><button class="cookie-footer-settings" type="button" data-cookie-settings aria-controls="cookie-consent">Cookie settings</button></li>
-        @endunless
+        <li><button class="cookie-footer-settings" type="button" data-cookie-settings aria-controls="cookie-consent">Cookie settings</button></li>
       </ul>
     </div>
     <div>

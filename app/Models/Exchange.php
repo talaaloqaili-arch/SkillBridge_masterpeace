@@ -88,6 +88,11 @@ class Exchange extends Model
         return $this->hasOne(Payment::class);
     }
 
+    public function paymentAllowsAcceptance(): bool
+    {
+        return $this->payment === null || $this->payment->isVerifiedForExchange();
+    }
+
     public function scopeInvolving(Builder $query, User $user): Builder
     {
         return $query->where(fn ($q) => $q->where('requester_id', $user->id)->orWhere('recipient_id', $user->id));

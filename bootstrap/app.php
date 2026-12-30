@@ -20,7 +20,16 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => CheckRole::class,
             'active' => EnsureAccountIsActive::class,
         ]);
-        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('admin/*') ? route('admin.login') : route('login'));
+        $middleware->redirectGuestsTo(function (Request $request) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return null;
+            }
+
+            $request->session()->put('skillbridge.last_url', $request->fullUrl());
+            $request->session()->put('url.intended', $request->fullUrl());
+
+            return $request->is('admin/*') ? route('admin.login') : route('login');
+        });
         $middleware->redirectUsersTo(fn (Request $request) => $request->user()?->isAdmin()
             ? route('admin.dashboard')
             : route('dashboard'));

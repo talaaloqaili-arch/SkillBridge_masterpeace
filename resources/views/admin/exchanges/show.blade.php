@@ -3,7 +3,7 @@
 @section('title', $exchange->listing->title)
 @section('subtitle', $exchange->requester->name.' → '.$exchange->recipient->name)
 @section('actions')
-  <a class="b" href="{{ route('admin.exchanges.index') }}"><i class="fa-solid fa-arrow-left"></i>All exchanges</a>
+  <a class="b sb-arrow-control sb-arrow-control--left" href="{{ route('admin.exchanges.index') }}"><x-animated-arrow direction="left" size="compact" />All exchanges</a>
 @endsection
 
 @section('content')

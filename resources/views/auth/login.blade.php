@@ -20,6 +20,7 @@
 
       <form method="POST" action="{{ route('login') }}" class="form" novalidate>
         @csrf
+        <input type="hidden" name="redirect_to" data-auth-return-url>
         <div class="field">
           <label for="email">E-mail address</label>
           <input id="email" name="email" type="email" autocomplete="email" required autofocus
@@ -36,6 +37,7 @@
           </div>
           <x-error name="password" />
         </div>
+        <p class="mu"><a class="link" href="{{ route('password.request') }}">Forgot password?</a></p>
         <button class="b by lg" type="submit" data-loading-text="Signing in…">Sign in</button>
         <p class="mu">New here? <a class="link" href="{{ route('register') }}">Create a student account</a></p>
       </form>

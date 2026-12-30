@@ -164,6 +164,11 @@ class User extends Authenticatable
         return $this->hasMany(Payment::class, 'receiver_id');
     }
 
+    public function hasPaymentHistory(): bool
+    {
+        return $this->paymentsAsPayer()->exists() || $this->paymentsAsReceiver()->exists();
+    }
+
     /* ---------- Helpers ---------- */
 
     /** Every exchange where the user is requester or recipient. */

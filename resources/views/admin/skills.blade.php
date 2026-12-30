@@ -36,8 +36,8 @@
           <span id="skillsCount" class="small mu">{{ $skills->total() }} skills</span>
         </div>
         <div class="table-wrap">
-          <table class="table">
-            <thead><tr><th>Skill</th><th>Category</th><th>Students</th><th>Listings</th><th class="sr-only">Actions</th></tr></thead>
+          <table class="table skills-table">
+            <thead><tr><th>Skill</th><th>Category</th><th>Students</th><th>Listings</th><th scope="col">Actions</th></tr></thead>
             <tbody id="skillsTable">
               @forelse($skills as $skill)
                 <tr>

@@ -32,6 +32,7 @@ class SchemaTest extends TestCase
     {
         $expected = [
             'users' => ['id', 'name', 'email', 'password', 'role', 'profile_photo', 'bio', 'is_active', 'last_active_at', 'email_verified_at', 'google_id', 'created_at', 'updated_at'],
+            'password_reset_tokens' => ['email', 'token', 'created_at'],
             'categories' => ['id', 'name', 'description', 'created_at', 'updated_at'],
             'skills' => ['id', 'category_id', 'name', 'description', 'created_at', 'updated_at'],
             'user_skill_listings' => ['id', 'user_id', 'skill_id', 'proficiency_level', 'title', 'description', 'listing_type', 'status', 'day_of_week', 'start_time', 'end_time', 'timezone', 'created_at', 'updated_at'],

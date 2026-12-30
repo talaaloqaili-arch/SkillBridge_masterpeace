@@ -6,7 +6,6 @@
   $links = [
       'Overview' => [
           ['dashboard', 'fa-gauge-high', 'Dashboard'],
-          ['profile.edit', 'fa-id-card', 'My Profile'],
       ],
       'My skills' => [
           ['my-skills.index', 'fa-toolbox', 'My Skills'],
@@ -45,7 +44,13 @@
       </a>
     @endforeach
   @endforeach
-  <button class="side-cookie-settings" type="button" data-cookie-settings aria-controls="cookie-consent">
-    <i class="fa-solid fa-cookie-bite" aria-hidden="true"></i>Cookie settings
-  </button>
+  <a href="{{ route('profile.edit') }}" class="side-profile-link @if(request()->routeIs('profile.*')) on @endif" @if(request()->routeIs('profile.*')) aria-current="page" @endif>
+    <i class="fa-solid fa-id-card" aria-hidden="true"></i>My Profile
+  </a>
+  <form method="POST" action="{{ route('logout') }}" class="side-logout" data-no-loading>
+    @csrf
+    <button type="submit">
+      <i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i>Logout
+    </button>
+  </form>
 </nav>

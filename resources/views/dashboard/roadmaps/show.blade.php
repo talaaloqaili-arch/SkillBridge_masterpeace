@@ -3,7 +3,7 @@
 @section('title', $roadmap->title)
 @section('subtitle', $roadmap->description)
 @section('actions')
-  <a class="b" href="{{ route('roadmaps.index') }}"><i class="fa-solid fa-arrow-left"></i>All roadmaps</a>
+  <a class="b sb-arrow-control sb-arrow-control--left" href="{{ route('roadmaps.index') }}"><x-animated-arrow direction="left" size="compact" />All roadmaps</a>
   <a class="b" href="{{ route('listings.browse', ['skill' => $roadmap->skill->slug]) }}"><i class="fa-solid fa-user-group"></i>Find a {{ $roadmap->skill->name }} partner</a>
   <form method="POST" action="{{ route('roadmaps.destroy', $roadmap) }}" data-confirm="Delete this roadmap?" data-confirm-label="Delete" data-danger>
     @csrf @method('DELETE')

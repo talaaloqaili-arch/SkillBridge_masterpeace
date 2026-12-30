@@ -27,15 +27,25 @@ document.addEventListener('DOMContentLoaded', () => {
         return cell;
     }
 
-    function makeButton(listing, label, icon, key, danger = false) {
+    function makeButton(listing, label, icon, key, classes = '') {
         const button = document.createElement('button');
         button.type = 'button';
-        button.className = `b sm${danger ? ' b-danger' : ''}`;
+        button.className = `b sm listing-action-icon${classes ? ` ${classes}` : ''}`;
         button.dataset[key] = listing.id;
         button.setAttribute('aria-label', `${label} ${listing.title}`);
-        if (icon) button.innerHTML = `<i class="fa-solid ${icon}" aria-hidden="true"></i>`;
-        else button.textContent = label;
+        button.title = label;
+        button.innerHTML = `<i class="fa-solid ${icon}" aria-hidden="true"></i>`;
         return button;
+    }
+
+    function makeViewLink(listing) {
+        const link = document.createElement('a');
+        link.className = 'b sm listing-action-icon';
+        link.href = listingUrl.replace('__LISTING__', encodeURIComponent(String(listing.id)));
+        link.setAttribute('aria-label', `View listing ${listing.title}`);
+        link.title = 'View listing';
+        link.innerHTML = '<i class="fa-solid fa-eye" aria-hidden="true"></i>';
+        return link;
     }
 
     function displayListings(listings) {
@@ -71,14 +81,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const actionCell = document.createElement('td');
             const actions = document.createElement('div');
-            actions.className = 'actions';
+            actions.className = 'actions listing-admin-actions';
+            const isActive = listing.status === 'active';
             actions.appendChild(makeButton(
                 listing,
-                listing.status === 'active' ? 'Deactivate' : 'Activate',
-                '',
+                isActive ? 'Deactivate' : 'Activate',
+                'fa-power-off',
                 'toggleListing',
+                `listing-action-toggle ${isActive ? 'is-active' : 'is-inactive'}`,
             ));
-            actions.appendChild(makeButton(listing, 'Delete', 'fa-trash', 'deleteListing', true));
+            actions.appendChild(makeViewLink(listing));
+            actions.appendChild(makeButton(listing, 'Delete', 'fa-trash', 'deleteListing', 'b-danger'));
             actionCell.appendChild(actions);
             row.appendChild(actionCell);
             table.appendChild(row);

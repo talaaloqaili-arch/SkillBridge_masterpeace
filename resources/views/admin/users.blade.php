@@ -44,7 +44,7 @@
               <th>Listings</th>
               <th>Exchanges</th>
               <th>Joined</th>
-              <th class="sr-only">Actions</th>
+              <th scope="col">Actions</th>
             </tr>
           </thead>
           <tbody id="usersTable">

@@ -118,6 +118,11 @@ class UserController extends Controller
         if ($user->is($request->user())) {
             return response()->json(['message' => 'You cannot delete your own account.'], 403);
         }
+        if ($user->hasPaymentHistory()) {
+            return response()->json([
+                'message' => 'This user has payment history and cannot be deleted. Suspend the account to preserve financial records.',
+            ], 409);
+        }
 
         if ($user->profile_photo) {
             Storage::disk('public')->delete($user->profile_photo);

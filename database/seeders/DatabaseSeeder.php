@@ -14,6 +14,11 @@ class DatabaseSeeder extends Seeder
             UserSeeder::class,    // admin + students, their skills and availability
             DemoActivitySeeder::class, // listings, exchanges, sessions, messages, reviews, notifications…
             ExchangePagesSeeder::class,
+            DashboardSampleSeeder::class,
         ]);
+
+        if (app()->environment('local', 'testing')) {
+            $this->call(AdminNotificationSeeder::class);
+        }
     }
 }

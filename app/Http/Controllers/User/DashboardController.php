@@ -4,7 +4,6 @@ namespace App\Http\Controllers\User;
 
 use App\Http\Controllers\Controller;
 use App\Models\Exchange;
-use App\Models\ExchangeSession;
 use App\Services\CreditService;
 use App\Services\MatchService;
 use Illuminate\Http\Request;
@@ -15,18 +14,9 @@ class DashboardController extends Controller
     {
         $user = $request->user();
 
-        $exchangeIds = $user->exchanges()->pluck('id');
-
-        $upcoming = ExchangeSession::whereIn('exchange_id', $exchangeIds)
-            ->whereIn('status', [ExchangeSession::PENDING, ExchangeSession::ACCEPTED])
-            ->where('scheduled_at', '>=', now())
-            ->with(['exchange.requester', 'exchange.recipient', 'exchange.listing', 'skill'])
-            ->orderBy('scheduled_at')->take(4)->get();
-        $requests = $user->receivedExchanges()->where('status', Exchange::PENDING)
-            ->with(['requester', 'listing', 'offeredSkill'])->latest()->take(4)->get();
         $recommended = $matches->recommendedListings($user, 4);
         $myOfferings = $user->listings()->active()->offering()->with('skill')->get()->unique('skill_id')->values();
-        $smartMatches = $matches->recommendedStudents($user, [], 3);
+        $smartMatches = $matches->recommendedStudents($user, [], 3, false);
         $notifications = $user->unreadNotifications()->take(5)->get();
 
         return view('dashboard.index', [
@@ -39,8 +29,6 @@ class DashboardController extends Controller
                 'rating' => $user->averageRating(),
                 'credits' => $credits->balance($user),
             ],
-            'upcoming' => $upcoming,
-            'requests' => $requests,
             'recommended' => $recommended,
             'smartMatches' => $smartMatches,
             'myOfferings' => $myOfferings,

@@ -105,6 +105,25 @@ class ExchangeWorkflowTest extends TestCase
         // Requester cannot accept their own request.
         $this->actingAs($this->requester)->patch(route('exchanges.accept', $exchange))->assertForbidden();
 
+        // The recipient cannot accept a request until its payment is confirmed and approved.
+        $this->actingAs($this->owner)
+            ->patch(route('exchanges.accept', $exchange))
+            ->assertSessionHasErrors('payment');
+        $this->assertSame(Exchange::PENDING, $exchange->fresh()->status);
+        $this->actingAs($this->owner)
+            ->get(route('exchanges.show', $exchange))
+            ->assertOk()
+            ->assertSee('Waiting for payment confirmation and administrator approval.')
+            ->assertDontSee('Accept request');
+
+        $payment = Payment::query()->where('exchange_id', $exchange->id)->firstOrFail();
+        $payment->update(['status' => Payment::PAID, 'paid_at' => now()]);
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin)
+            ->patch(route('admin.payments.approve', $payment))
+            ->assertRedirect();
+        $this->assertSame(Payment::ADMIN_APPROVED, $payment->fresh()->admin_review_status);
+
         // 4–5. Owner accepts → active + notification for requester.
         $this->actingAs($this->owner)->patch(route('exchanges.accept', $exchange))->assertRedirect();
         $exchange->refresh();
@@ -282,6 +301,10 @@ class ExchangeWorkflowTest extends TestCase
         $firstPage = $this->actingAs($this->owner)
             ->get(route('messages.index', ['exchange' => $exchange->id]))
             ->assertOk()
+            ->assertSee('class="messages-page"', false)
+            ->assertSee('class="inbox has-thread"', false)
+            ->assertSee('class="thread-body"', false)
+            ->assertSee('class="thread-form"', false)
             ->assertSee('Thread message 6')
             ->assertSee('Thread message 55');
         $this->assertSame(50, substr_count($firstPage->getContent(), '<div class="txt">Thread message '));
@@ -291,6 +314,62 @@ class ExchangeWorkflowTest extends TestCase
             ->assertSee('Thread message 1')
             ->assertSee('Thread message 5');
         $this->assertSame(5, substr_count($secondPage->getContent(), '<div class="txt">Thread message '));
+    }
+
+    public function test_invalid_message_exchange_redirects_to_inbox_with_a_friendly_error(): void
+    {
+        $this->actingAs($this->owner)
+            ->get(route('messages.index', ['exchange' => 999999]))
+            ->assertRedirect(route('messages.index'))
+            ->assertSessionHas('error', 'That conversation could not be found.');
+    }
+
+    public function test_message_store_supports_json_and_rejects_blank_messages(): void
+    {
+        $exchange = Exchange::factory()->active()->create([
+            'listing_id' => $this->listing->id,
+            'requester_id' => $this->requester->id,
+        ]);
+
+        $this->actingAs($this->requester)
+            ->postJson(route('messages.store', $exchange), ['message' => 'JSON message'])
+            ->assertCreated()
+            ->assertJsonPath('message.text', 'JSON message')
+            ->assertJsonPath('message.sender_id', $this->requester->id);
+
+        $this->assertDatabaseHas('messages', [
+            'exchange_id' => $exchange->id,
+            'sender_id' => $this->requester->id,
+            'message' => 'JSON message',
+        ]);
+
+        $this->actingAs($this->requester)
+            ->postJson(route('messages.store', $exchange), ['message' => '   '])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('message');
+    }
+
+    public function test_messages_page_does_not_use_mutation_observer_or_latest_hash_in_frontend(): void
+    {
+        $exchange = Exchange::factory()->active()->create([
+            'listing_id' => $this->listing->id,
+            'requester_id' => $this->requester->id,
+        ]);
+
+        $this->actingAs($this->owner)
+            ->get(route('messages.index', ['exchange' => $exchange->id]))
+            ->assertOk()
+            ->assertSee('class="thread-body"', false)
+            ->assertSee('data-message-form', false)
+            ->assertSee('id="message"', false);
+
+        $js = file_get_contents(public_path('js/skillbridge.js'));
+        $this->assertStringNotContainsString("messageObserver.observe", $js);
+        $this->assertStringNotContainsString("window.location.hash === '#latest'", $js);
+        $this->assertStringContainsString("15000", $js);
+
+        $css = file_get_contents(public_path('css/skillbridge.css'));
+        $this->assertStringNotContainsString("html:has(body.messages-page)", $css);
     }
 
     public function test_sessions_require_an_active_exchange_and_valid_data(): void

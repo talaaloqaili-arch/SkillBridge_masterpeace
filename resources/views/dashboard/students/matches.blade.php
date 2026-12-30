@@ -1,15 +1,16 @@
 @extends('layouts.dashboard')
 @section('eyebrow', 'Community')
 @section('title', 'AI Smart Matches')
-@section('subtitle', 'Find students whose active teaching offers and learning goals complement yours.')
+@section('subtitle', 'Find students who complement your skills and learning goals.')
 @section('actions')
-  <a class="b" href="{{ route('students.matches') }}"><i class="fa-solid fa-rotate"></i>Refresh matches</a>
-  <a class="b" href="{{ route('students.index') }}"><i class="fa-solid fa-users"></i>All students</a>
+  <a class="b sm" href="{{ route('students.matches') }}"><i class="fa-solid fa-rotate"></i>Refresh</a>
+  <a class="b sm" href="{{ route('students.index') }}"><i class="fa-solid fa-users"></i>All students</a>
 @endsection
 
 @section('content')
-  <form class="toolbar smart-match-filters" method="GET" action="{{ route('students.matches') }}" role="search">
-    <div class="field">
+  <form class="smart-match-filters" method="GET" action="{{ route('students.matches') }}" role="search">
+    <div class="smart-match-filters__grid">
+    <div class="field smart-match-filter-field">
       <label for="match-category">Category</label>
       <select id="match-category" name="category_id" class="inp">
         <option value="">All categories</option>
@@ -18,7 +19,7 @@
         @endforeach
       </select>
     </div>
-    <div class="field">
+    <div class="field smart-match-filter-field">
       <label for="match-skill">Specific skill</label>
       <select id="match-skill" name="skill_id" class="inp">
         <option value="">All skills</option>
@@ -27,7 +28,7 @@
         @endforeach
       </select>
     </div>
-    <div class="field">
+    <div class="field smart-match-filter-field">
       <label for="match-score">Minimum compatibility</label>
       <select id="match-score" name="min_score" class="inp">
         <option value="">Any score</option>
@@ -36,7 +37,7 @@
         @endforeach
       </select>
     </div>
-    <div class="field">
+    <div class="field smart-match-filter-field">
       <label for="match-level">Teaching level</label>
       <select id="match-level" name="proficiency_level" class="inp">
         <option value="">Any level</option>
@@ -45,7 +46,7 @@
         @endforeach
       </select>
     </div>
-    <div class="field">
+    <div class="field smart-match-filter-field">
       <label for="match-sort">Sort by</label>
       <select id="match-sort" name="sort" class="inp">
         <option value="best" @selected(($filters['sort'] ?? 'best') === 'best')>Best matches</option>
@@ -53,9 +54,14 @@
         <option value="recent" @selected(($filters['sort'] ?? '') === 'recent')>Recently active</option>
       </select>
     </div>
-    <label class="check small"><input type="checkbox" name="mutual_only" value="1" @checked(request()->boolean('mutual_only'))> Two-way matches only</label>
-    <button class="b by" type="submit" data-loading-text="Finding matches…"><i class="fa-solid fa-filter"></i>Apply filters</button>
-    @if($filters)<a class="b" href="{{ route('students.matches') }}">Clear</a>@endif
+    </div>
+    <div class="smart-match-filters__actions">
+      <label class="check small"><input type="checkbox" name="mutual_only" value="1" @checked(request()->boolean('mutual_only'))> Two-way matches only</label>
+      <div class="smart-match-filters__buttons">
+        @if($filters)<a class="b sm" href="{{ route('students.matches') }}">Clear</a>@endif
+        <button class="b by sm" type="submit" data-loading-text="Finding matches…"><i class="fa-solid fa-filter"></i>Apply filters</button>
+      </div>
+    </div>
   </form>
 
   @if($matches->isEmpty())

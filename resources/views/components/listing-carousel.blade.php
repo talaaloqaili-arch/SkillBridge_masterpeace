@@ -9,13 +9,13 @@
      role="region"
      aria-roledescription="carousel"
      aria-label="{{ $label }}">
-  <button class="b sm listing-carousel__arrow listing-carousel__arrow--previous"
+  <button class="b sm listing-carousel__arrow listing-carousel__arrow--previous sb-arrow-control sb-arrow-control--left"
           type="button"
           data-listing-step="-1"
           aria-label="Previous {{ strtolower($label) }}"
           aria-controls="{{ $trackId }}"
           hidden>
-    <span aria-hidden="true">&larr;</span>
+    <x-animated-arrow direction="left" />
   </button>
   <div class="listing-carousel__track"
        id="{{ $trackId }}"
@@ -25,12 +25,12 @@
        tabindex="0">
     {{ $slot }}
   </div>
-  <button class="b sm listing-carousel__arrow listing-carousel__arrow--next"
+  <button class="b sm listing-carousel__arrow listing-carousel__arrow--next sb-arrow-control sb-arrow-control--right"
           type="button"
           data-listing-step="1"
           aria-label="Next {{ strtolower($label) }}"
           aria-controls="{{ $trackId }}"
           hidden>
-    <span aria-hidden="true">&rarr;</span>
+    <x-animated-arrow direction="right" />
   </button>
 </div>

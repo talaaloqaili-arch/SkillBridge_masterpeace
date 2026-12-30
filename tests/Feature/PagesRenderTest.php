@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\AiRoadmap;
 use App\Models\Category;
 use App\Models\Exchange;
+use App\Models\ExchangeSession;
 use App\Models\Review;
 use App\Models\Skill;
 use App\Models\SkillListing;
@@ -44,6 +45,27 @@ class PagesRenderTest extends TestCase
             ->assertRedirect(route('home').'?type=offer&category=programming#listings');
         $this->get('/listings?skill=figma')->assertRedirect(route('home').'?skill=figma#listings');
         $this->get('/')->assertSee($listing->title);
+    }
+
+    public function test_flash_messages_render_in_an_accessible_toast_stack(): void
+    {
+        $this->withSession([
+            'success' => 'You have been signed out.',
+            'error' => 'Unable to save changes.',
+            'warning' => 'Check the submitted details.',
+            'info' => 'A new update is available.',
+        ])
+            ->get(route('home'))
+            ->assertOk()
+            ->assertSee('data-flash-stack', false)
+            ->assertSee('class="flash flash-toast flash-success"', false)
+            ->assertSee('class="flash flash-toast flash-error"', false)
+            ->assertSee('class="flash flash-toast flash-warn"', false)
+            ->assertSee('class="flash flash-toast flash-info"', false)
+            ->assertSee('You have been signed out.')
+            ->assertSee('aria-label="Dismiss notification"', false)
+            ->assertSee('aria-live="polite"', false)
+            ->assertSee('aria-live="assertive"', false);
     }
 
     public function test_contact_page_uses_the_configured_email_and_links_to_the_faq(): void
@@ -352,12 +374,15 @@ class PagesRenderTest extends TestCase
         }
     }
 
-    public function test_header_displays_the_custom_logo_image(): void
+    public function test_landing_uses_jpeg_brand_images(): void
     {
         $this->get('/')
             ->assertOk()
-            ->assertSee('src="'.asset('images/logo-footer.png').'"', false)
-            ->assertSee('src="'.asset('images/logo-footer.png').'"', false)
+            ->assertSee('src="'.asset('images/logo-header.jpg').'"', false)
+            ->assertSee('src="'.asset('images/logo-footer.jpg').'"', false)
+            ->assertSee('type="image/jpeg"', false)
+            ->assertSee(asset('images/favicon-black.jpg'), false)
+            ->assertSee('src="'.asset('images/ai-learning-illustration.jpg').'"', false)
             ->assertSee('alt="SkillBridge"', false);
     }
 
@@ -392,9 +417,14 @@ class PagesRenderTest extends TestCase
 
     public function test_home_landing_sections_remain_available(): void
     {
-        $this->get('/')
+        $response = $this->get('/');
+        $response
             ->assertOk()
             ->assertSee('Share Your <span class="hero-accent">Skills.</span>', false)
+            ->assertSee('images/hero-loop.mp4', false)
+            ->assertSee('data-hero-video', false)
+            ->assertDontSee('class="chip c1"', false)
+            ->assertDontSee('class="chip c2"', false)
             ->assertSee('Learn Something New.')
             ->assertSee('href="#listings"', false)
             ->assertSee('href="#how-it-works"', false)
@@ -410,6 +440,8 @@ class PagesRenderTest extends TestCase
             ->assertSee('class="row ai-promo__actions"', false)
             ->assertSee('data-landing-nav', false);
 
+        $html = preg_replace('/\s+/', ' ', $response->getContent());
+        $this->assertStringContainsString(' autoplay muted loop playsinline preload="metadata"', $html);
     }
 
     public function test_landing_listing_cards_show_owner_rating_and_latest_comment(): void
@@ -555,16 +587,16 @@ class PagesRenderTest extends TestCase
         $response = $this->get('/')->assertOk();
 
         foreach ([
-            '02_python_essentials.png',
-            '03_figma_uiux.png',
-            '04_digital_marketing.png',
-            '05_excel_data_analysis.png',
-            '06_english_conversation.png',
-            '07_laravel_app.png',
-            '08_figma_mentor.png',
-            '09_seo_marketing.png',
-            '10_php_basics.png',
-            '11_power_bi.png',
+            '02_python_essentials.jpg',
+            '03_figma_uiux.jpg',
+            '04_digital_marketing.jpg',
+            '05_excel_data_analysis.jpg',
+            '06_english_conversation.jpg',
+            '07_laravel_app.jpg',
+            '08_figma_mentor.jpg',
+            '09_seo_marketing.jpg',
+            '10_php_basics.jpg',
+            '11_power_bi.jpg',
         ] as $image) {
             $response->assertSee(asset('images/cards/'.$image), false);
         }
@@ -581,7 +613,7 @@ class PagesRenderTest extends TestCase
         $this->followingRedirects()->get('/listings?category=programming')
             ->assertOk()
             ->assertSee($listing->title)
-            ->assertSee(asset('images/cards/01_laravel_react.png'), false);
+            ->assertSee(asset('images/cards/01_laravel_react.jpg'), false);
     }
 
     public function test_student_pages_render(): void
@@ -615,8 +647,11 @@ class PagesRenderTest extends TestCase
         $maya = User::where('email', 'maya@skillbridge.test')->firstOrFail();
         $this->actingAs($maya)->get('/dashboard')
             ->assertOk()
-            ->assertSee('Leo Nasser')
-            ->assertSee('Python essentials');
+            ->assertDontSee('dashboard-session-row', false)
+            ->assertDontSee('dashboard-request-row', false)
+            ->assertDontSee('View session')
+            ->assertDontSee('No upcoming sessions')
+            ->assertDontSee('No pending requests');
 
         $admin = User::where('email', 'admin@skillbridge.test')->firstOrFail();
         $this->actingAs($admin)->get('/admin/credits')
@@ -656,6 +691,16 @@ class PagesRenderTest extends TestCase
             ->assertSee('403');
     }
 
+    public function test_admin_categories_page_has_a_visible_actions_heading(): void
+    {
+        $admin = User::where('role', 'admin')->firstOrFail();
+
+        $this->actingAs($admin)->get('/admin/categories')
+            ->assertOk()
+            ->assertSee('<th scope="col">Actions</th>', false)
+            ->assertSee('class="actions category-actions"', false);
+    }
+
     public function test_admin_skills_page_uses_the_skills_api(): void
     {
         $admin = User::where('role', 'admin')->firstOrFail();
@@ -663,9 +708,71 @@ class PagesRenderTest extends TestCase
         $this->actingAs($admin)->get('/admin/skills')
             ->assertOk()
             ->assertSee('id="skillManager"', false)
+            ->assertSee('<th scope="col">Actions</th>', false)
             ->assertSee('api/skills')
             ->assertSee('id="skillForm"', false)
             ->assertSee('js/admin/skills.js');
+    }
+
+    public function test_admin_listing_actions_are_icon_only_and_accessible(): void
+    {
+        $admin = User::where('role', 'admin')->firstOrFail();
+
+        $this->actingAs($admin)->get('/admin/listings')
+            ->assertOk()
+            ->assertSee('listing-admin-actions', false)
+            ->assertSee('listing-action-toggle', false)
+            ->assertSee('fa-power-off', false)
+            ->assertSee('fa-eye', false)
+            ->assertSee('fa-trash', false)
+            ->assertSee('title="View listing"', false)
+            ->assertSee('title="Delete"', false)
+            ->assertDontSee('>Deactivate</button>', false)
+            ->assertDontSee('>Activate</button>', false);
+    }
+
+    public function test_admin_exchanges_table_has_responsive_columns_and_status_badges(): void
+    {
+        $admin = User::where('email', 'admin@skillbridge.test')->firstOrFail();
+
+        $this->actingAs($admin)->get('/admin/exchanges')
+            ->assertOk()
+            ->assertSee('class="admin-exchanges-page"', false)
+            ->assertSee('class="table admin-exchanges-table"', false)
+            ->assertSee('role="region" aria-label="Skill exchanges table"', false)
+            ->assertSee('<th scope="col">Requester → Owner</th>', false)
+            ->assertSee('<th scope="col">Actions</th>', false)
+            ->assertSee('data-label="Requester → Owner"', false)
+            ->assertSee('data-label="Actions"', false)
+            ->assertSee('class="badge badge-', false)
+            ->assertSee('class="b sm admin-exchanges-view"', false);
+    }
+
+    public function test_admin_sessions_display_schedule_details_and_responsive_actions(): void
+    {
+        $admin = User::where('email', 'admin@skillbridge.test')->firstOrFail();
+        $session = ExchangeSession::query()->oldest('id')->firstOrFail();
+
+        $this->actingAs($admin)->get('/admin/sessions')
+            ->assertOk()
+            ->assertSee('class="admin-sessions-page"', false)
+            ->assertSee('class="table admin-sessions-table"', false)
+            ->assertSee('role="region" aria-label="Sessions table"', false)
+            ->assertSee('<th scope="col">Learner → Provider</th>', false)
+            ->assertSee('<th scope="col">Actions</th>', false)
+            ->assertSee('data-label="When"', false)
+            ->assertSee('data-label="Actions"', false)
+            ->assertSee(
+                '<time class="admin-sessions-date" datetime="'.$session->scheduled_at->toIso8601String().'">'.$session->scheduled_at->format('M j, Y').'</time>',
+                false
+            )
+            ->assertSee('<span class="admin-sessions-time">'.$session->scheduled_at->format('g:i A').'</span>', false)
+            ->assertSee('<span class="admin-sessions-duration">Duration: '.$session->duration_minutes.' min</span>', false)
+            ->assertSee('class="b sm admin-sessions-review"', false)
+            ->assertDontSee(
+                $session->scheduled_at->format('M j, Y H:i').$session->duration_minutes.' min',
+                false
+            );
     }
 
     public function test_admin_navigation_uses_admin_panel_label(): void
@@ -675,11 +782,17 @@ class PagesRenderTest extends TestCase
         $response = $this->actingAs($admin)->get('/admin');
         $response
             ->assertOk()
-            ->assertSee('Admin Panel')
-            ->assertSee('Logout');
+            ->assertSee('Administrator')
+            ->assertSee('Logout')
+            ->assertSee('aria-label="Breadcrumb"', false)
+            ->assertSee('class="dashboard-header"', false)
+            ->assertSee('Dashboard Statistics')
+            ->assertSee('class="theme-switch theme-toggle"', false)
+            ->assertSee('role="switch" aria-label="Dark mode"', false)
+            ->assertSee('From Uiverse.io by Galahhad', false);
 
         $html = $response->getContent();
-        $logoutPosition = strpos($html, '>Logout</button>');
+        $logoutPosition = strpos($html, 'Logout');
         $themeTogglePosition = strpos($html, 'data-theme-toggle');
         $this->assertNotFalse($logoutPosition);
         $this->assertNotFalse($themeTogglePosition);
@@ -695,6 +808,7 @@ class PagesRenderTest extends TestCase
 
         $this->actingAs($admin)->get('/admin/users')
             ->assertOk()
+            ->assertSee('<th scope="col">Actions</th>', false)
             ->assertSee('class="actions user-actions"', false)
             ->assertSee('class="user-actions-cell"', false)
             ->assertSee('class="b sm icon-action"', false)

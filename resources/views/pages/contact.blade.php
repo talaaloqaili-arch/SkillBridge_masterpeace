@@ -71,9 +71,9 @@
           <span class="contact-page__icon" aria-hidden="true"><i class="fa-solid fa-circle-question"></i></span>
           <h2>Looking for a quick answer?</h2>
           <p class="mu">Browse common questions about finding a learning partner and managing a skill exchange.</p>
-          <a class="b" href="{{ route('home') }}#faq">
+          <a class="b sb-arrow-control sb-arrow-control--right" href="{{ route('home') }}#faq">
             Visit the FAQ
-            <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+            <x-animated-arrow direction="right" size="compact" />
           </a>
         </article>
       </aside>

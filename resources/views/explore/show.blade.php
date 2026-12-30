@@ -4,7 +4,7 @@
 @section('content')
   @php($me = auth()->user())
   <section class="wrap">
-    <a class="mu small" href="{{ route('listings.browse') }}"><i class="fa-solid fa-arrow-left"></i> Back to listings</a>
+    <a class="mu small sb-arrow-control sb-arrow-control--left" href="{{ route('listings.browse') }}"><x-animated-arrow direction="left" size="compact" /> Back to listings</a>
 
     <div class="cols-wide mt">
       <div class="stack">

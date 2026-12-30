@@ -2,7 +2,7 @@
 @section('eyebrow', 'Student profile')
 @section('title', $student->name)
 @section('actions')
-  <a class="b" href="{{ route('students.index') }}"><i class="fa-solid fa-arrow-left"></i>Back</a>
+  <a class="b sb-arrow-control sb-arrow-control--left" href="{{ route('students.index') }}"><x-animated-arrow direction="left" size="compact" />Back</a>
 @endsection
 
 @section('content')

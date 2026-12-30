@@ -126,6 +126,11 @@ class StudentCrudTest extends TestCase
         $this->actingAs($this->user)->get('/availability')
             ->assertOk()
             ->assertSee($listing->title)
+            ->assertSee('availability-slot', false)
+            ->assertSee('availability-slot__time', false)
+            ->assertSee('availability-slot__edit', false)
+            ->assertSee('Times shown in each listing’s timezone', false)
+            ->assertDontSee(' · '.$listing->timezone, false)
             ->assertSee('18:00')
             ->assertSee(route('listings.edit', $listing));
         $this->assertFalse(Schema::hasTable('user_availabilities'));
@@ -141,10 +146,21 @@ class StudentCrudTest extends TestCase
             'proficiency_level' => 'intermediate',
             'day_of_week' => 1, 'start_time' => '18:00', 'end_time' => '20:00', 'timezone' => 'Asia/Amman',
         ];
-
         $this->actingAs($this->user)->post('/my-listings', $payload)->assertRedirect(route('listings.mine'));
         $listing = SkillListing::firstOrFail();
         $this->assertSame($this->user->id, $listing->user_id);
+
+        $this->actingAs($this->user)->get(route('listings.mine'))
+            ->assertOk()
+            ->assertSee('class="my-listings-page"', false)
+            ->assertSee('class="table my-listings-table"', false)
+            ->assertSee('role="table" aria-label="My skill listings"', false)
+            ->assertSee('role="columnheader">Actions</th>', false)
+            ->assertSee('data-label="Exchanges"', false)
+            ->assertSee('aria-label="Deactivate Learn Python with me"', false)
+            ->assertDontSee('Deactivate</button>', false)
+            ->assertSee('Listings with any exchange history cannot be deleted.', false);
+        $this->get('/dashboard')->assertOk()->assertDontSee('my-listings-page');
 
         $this->actingAs($this->user)->post('/my-listings', ['title' => 'x', 'listing_type' => 'swap'] + $payload)
             ->assertSessionHasErrors(['title', 'listing_type']);

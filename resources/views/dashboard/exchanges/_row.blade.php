@@ -17,10 +17,14 @@
   <div class="cluster" style="justify-content:flex-end">
     <x-badge :status="$exchange->status" />
     @if(($actions ?? false) && $exchange->recipient_id === $me->id && $exchange->status === 'pending')
-      <form method="POST" action="{{ route('exchanges.accept', $exchange) }}" data-confirm="Accept {{ $partner->name }}'s request? The exchange will become active." data-confirm-label="Accept">
-        @csrf @method('PATCH')
-        <button class="b by sm" type="submit"><i class="fa-solid fa-check"></i>Accept</button>
-      </form>
+      @if($exchange->paymentAllowsAcceptance())
+        <form method="POST" action="{{ route('exchanges.accept', $exchange) }}" data-confirm="Accept {{ $partner->name }}'s request? The exchange will become active." data-confirm-label="Accept">
+          @csrf @method('PATCH')
+          <button class="b by sm" type="submit"><i class="fa-solid fa-check"></i>Accept</button>
+        </form>
+      @else
+        <span class="small mu">Waiting for payment confirmation and administrator approval.</span>
+      @endif
       <form method="POST" action="{{ route('exchanges.reject', $exchange) }}" data-confirm="Decline {{ $partner->name }}'s request?" data-confirm-label="Decline" data-danger>
         @csrf @method('PATCH')
         <button class="b sm b-danger" type="submit"><i class="fa-solid fa-xmark"></i>Decline</button>

@@ -82,10 +82,12 @@ window.SkillBridgeAdminApi = {//حتى تستطيع الملفات الاخرى 
     },
 //هذه الدالة مسؤولة عن عرض رسائل النجاح والخطأ للمستخدم.
     showMessage(element, text, isError = false) {
-        const visible = Boolean(text);
-        element.textContent = text;
-        element.hidden = !visible;
-        element.classList.toggle('flash-error', visible && isError);
-        element.classList.toggle('flash-success', visible && !isError);
+        const message = typeof text === 'string' ? text.trim() : '';
+        element.hidden = true;
+        if (message) {
+            window.SkillBridgeToast.show(message, isError ? 'error' : 'success', {
+                autohide: !isError,
+            });
+        }
     },
 };

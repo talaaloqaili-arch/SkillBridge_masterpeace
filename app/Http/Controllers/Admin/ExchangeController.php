@@ -42,6 +42,15 @@ class ExchangeController extends Controller
     {
         $data = $request->validate(['status' => ['required', Rule::in(Exchange::STATUSES)]]);
 
+        if ($data['status'] === Exchange::ACTIVE) {
+            $exchange->loadMissing('payment');
+            if (! $exchange->paymentAllowsAcceptance()) {
+                return back()->withErrors([
+                    'status' => 'A payment must be confirmed and approved before this exchange can become active.',
+                ]);
+            }
+        }
+
         $exchange->status = $data['status'];
         if ($data['status'] === Exchange::ACTIVE && ! $exchange->started_at) {
             $exchange->started_at = now();
